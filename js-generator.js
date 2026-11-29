@@ -1,7 +1,7 @@
-// Prototype Crimson - js-generator.js (v0.1.4)
+// Prototype Crimson - js-generator.js (v0.1.5)
 // Customer Quote & 2-Up Take Home Sheet Generator Engine
 
-export const GENERATOR_VERSION = "v0.1.4";
+export const GENERATOR_VERSION = "v0.1.5";
 
 const STATE_TAX_DEFAULTS = {
   NH: 8.00,
@@ -15,7 +15,7 @@ const STATE_TAX_DEFAULTS = {
 const CARRIER_PROFILES = {
   att: { name: 'AT&T', planCost: 50.00, term: '3', autopay: 'CHECKING ACCT', dueDate: 20, maskNotices: false },
   vzw: { name: 'VZW', planCost: 25.00, term: '3', autopay: 'CHECKING ACCT', dueDate: 14, maskNotices: true },
-  tmo: { name: 'T-Mobile', planCost: 25.00, term: '2', autopay: 'DEBIT', dueDate: 20, maskNotices: true }
+  tmo: { name: 'TMO', planCost: 25.00, term: '2', autopay: 'DEBIT', dueDate: 20, maskNotices: true }
 };
 
 export const genState = {
@@ -100,11 +100,16 @@ export function updatePreview() {
   const nameEl = document.getElementById('ov-name');
   if (nameEl) {
     nameEl.textContent = genState.customerName || '';
-    const nameLen = (genState.customerName || '').length;
-    if (nameLen > 18) {
-      nameEl.style.fontSize = `${Math.max(1.25, 2.00 - (nameLen - 18) * 0.08)}cqi`;
-    } else {
-      nameEl.style.fontSize = '';
+    nameEl.style.fontSize = '2.00cqi';
+    const stageEl = document.getElementById('gen-paper-stage');
+    const maxWidthPx = stageEl ? stageEl.clientWidth * 0.142 : 0;
+    if (maxWidthPx > 0 && nameEl.scrollWidth > maxWidthPx) {
+      let fittedCqi = Math.max(1.00, +(2.00 * (maxWidthPx / nameEl.scrollWidth) * 0.96).toFixed(3));
+      nameEl.style.fontSize = `${fittedCqi}cqi`;
+      for (let i = 0; i < 5 && nameEl.scrollWidth > maxWidthPx && fittedCqi > 1.00; i++) {
+        fittedCqi = Math.max(1.00, +(fittedCqi - 0.05).toFixed(3));
+        nameEl.style.fontSize = `${fittedCqi}cqi`;
+      }
     }
   }
 

@@ -1,6 +1,6 @@
 # BILL GENERATOR SPECIFICATION
 ### Subsystem: `js-generator.js`
-### Document Version: `v0.1.7`
+### Document Version: `v0.1.8`
 
 ---
 
@@ -39,6 +39,7 @@
     * First Bill Due: `14` days
     * Section Suppression: Enabled (`#ffffff` mask active by default)
   * **T-Mobile (`tmo`):**
+    * Display: `TMO`
     * Base Plan: `$25.00`
     * Term: `2` (displays `2` inside `(___yr)`)
     * Autopay: `DEBIT`
@@ -50,7 +51,7 @@
 ### 4. DATA SCHEMA & PRECISION COORDINATE LAYOUT
 * Container Environment: `.gen-paper-stage` enforces `container-type: inline-size; aspect-ratio: 8.5 / 11;`. Overlays scale via `cqi` units for 1:1 screen-to-print parity.
 * `carrier` (`ov-carrier`): `top: 3.60%; left: 2.40%; font-size: 2.00cqi; transform: translateY(-50%);` (Left-anchored).
-* `customerName` (`ov-name`): `top: 3.40%; left: 10.70%; font-size: 2.00cqi; transform: translateY(-50%); max-width: 26%;` with dynamic `cqi` scaling down to `1.25cqi` for strings $> 18$ characters.
+* `customerName` (`ov-name`): `top: 3.40%; left: 10.70%; font-size: 2.00cqi; transform: translateY(-50%); max-width: 14.2%;` with dynamic rendered-width `cqi` scaling (`1.00cqi` floor) and `text-rendering: geometricPrecision` parity.
 * `phoneNumber`: Centered mid-points:
   * `ov-num-area`: `top: 3.50%; left: 40.40%; font-size: 2.00cqi; transform: translate(-50%, -50%);`
   * `ov-num-prefix`: `top: 3.50%; left: 48.00%; font-size: 2.00cqi; transform: translate(-50%, -50%);`
@@ -109,4 +110,4 @@
 ### 8. INTEGRATION BOUNDARIES & CACHE BUSTING
 * **Module Ownership:** `js-generator.js` manages state calculation, input binding, and template population.
 * **Document Engine Handoff:** Dispatches print jobs directly via `window.print()`.
-* **Cache Busting:** Downstream consumers `js-app.js` and `index.html` pin version query strings (`./js-generator.js?v=0.1.4`, `styles.css?v=0.1.27`, `doc-generator-back.png?v=0.1.36`).
+* **Cache Busting:** Downstream consumers `js-app.js` and `index.html` pin version query strings (`./js-generator.js?v=0.1.5`, `styles.css?v=0.1.28`, `doc-generator-back.png?v=0.1.36`).

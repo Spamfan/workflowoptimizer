@@ -1,4 +1,4 @@
-/* Prototype Crimson - styles.css v0.1.27 */
+/* Prototype Crimson - styles.css v0.1.28 */
 
 :root {
   --bg-color: #f0f2f5;
@@ -2824,7 +2824,7 @@ body {
   background: #ffffff;
   border-radius: 4px;
   box-shadow: 0 4px 18px rgba(0, 0, 0, 0.15);
-  border: 1px solid var(--border);
+  outline: 1px solid var(--border);
   overflow: hidden;
   margin: 0;
   padding: 0;
@@ -2860,6 +2860,7 @@ body {
   color: #000000;
   line-height: 1;
   white-space: nowrap;
+  text-rendering: geometricPrecision;
   user-select: none;
   pointer-events: none;
 }
@@ -2878,7 +2879,7 @@ body {
   font-size: 2.00cqi;
   transform: translateY(-50%);
   text-align: left;
-  max-width: 26%;
+  max-width: 14.2%;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -3096,6 +3097,7 @@ body {
     height: 11in !important;
     max-height: 11in !important;
     border: none !important;
+    outline: none !important;
     box-shadow: none !important;
     margin: 0 !important;
     padding: 0 !important;
