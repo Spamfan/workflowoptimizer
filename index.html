@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="en" data-version="v0.1.37">
+<html lang="en" data-version="v0.1.38">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="version" content="v0.1.37">
+  <meta name="version" content="v0.1.38">
   <title>Workflow Optimizer</title>
-  <link rel="stylesheet" href="styles.css?v=0.1.28">
+  <link rel="stylesheet" href="styles.css?v=0.1.29">
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 </head>
 <body>
@@ -14,7 +14,7 @@
   <div id="top-left-controls">
     <button id="btn-back" class="pill-btn btn-back" data-action="nav-back" style="display: none;">← BACK</button>
     <button id="btn-logout" class="pill-btn btn-logout" data-action="logout" style="display: none;">LOG OUT</button>
-    <div id="version-text" class="version-badge" data-action="open-modal" data-modal-target="manifest-modal" title="Tap to inspect module versions">Crimson v0.1.37 <span class="badge-chevron">▾</span></div>
+    <div id="version-text" class="version-badge" data-action="open-modal" data-modal-target="manifest-modal" title="Tap to inspect module versions">Crimson v0.1.38 <span class="badge-chevron">▾</span></div>
   </div>
 
   <div id="top-right-hub">
@@ -145,60 +145,23 @@
     <div class="gen-workspace-grid">
       <!-- Input Panel -->
       <div class="gen-form-pane">
-        <div class="gen-form-section">
-          <h3 class="gen-section-title">Customer Info</h3>
-          <div class="gen-field-row">
-            <label class="gen-label">Name:</label>
-            <input type="text" id="gen-input-name" class="gen-input" placeholder="Customer Name" maxlength="26">
-          </div>
-          <div class="gen-field-row">
-            <label class="gen-label">Number:</label>
-            <input type="tel" id="gen-input-phone" class="gen-input" placeholder="603 - 555 - 0123" maxlength="16">
-          </div>
+        <div id="gen-lines-container" class="gen-lines-container"></div>
+        <div class="gen-add-line-row">
+          <button type="button" id="btn-gen-add-line" class="gen-add-line-btn">+ Line 2</button>
         </div>
 
         <div class="gen-form-section">
-          <h3 class="gen-section-title">Monthly Plan & Device</h3>
+          <h3 class="gen-section-title">Sheet Settings</h3>
           <div class="gen-field-row">
-            <label class="gen-label">Plan base ($):</label>
-            <input type="number" step="0.01" id="gen-input-plan" class="gen-input" value="50">
+            <label class="gen-label" for="gen-select-term">Financing Term (yr):</label>
+            <select id="gen-select-term" class="gen-select">
+              <option value="3" selected>3</option>
+              <option value="2">2</option>
+              <option value="N/A">N/A</option>
+            </select>
           </div>
           <div class="gen-field-row">
-            <label class="gen-label">Device Retail/mo ($):</label>
-            <input type="number" step="0.01" id="gen-input-dev-retail" class="gen-input" placeholder="0.00">
-          </div>
-          <div class="gen-field-row">
-            <label class="gen-label">Device Credit/mo ($):</label>
-            <input type="number" step="0.01" id="gen-input-dev-credit" class="gen-input" placeholder="0.00">
-          </div>
-          <div class="gen-field-row">
-            <label class="gen-label">Financing Term (yr):</label>
-            <input type="text" id="gen-input-term" class="gen-input" value="3" maxlength="6">
-          </div>
-        </div>
-
-        <div class="gen-form-section">
-          <h3 class="gen-section-title">Taxes & Due Date</h3>
-          <div class="gen-field-row">
-            <label class="gen-label">State Taxes ($):</label>
-            <div class="gen-input-group">
-              <select id="gen-select-state" class="gen-select">
-                <option value="NH" selected>NH ($8.00)</option>
-                <option value="ME">ME ($9.00)</option>
-                <option value="VT">VT ($10.00)</option>
-                <option value="MA">MA ($10.00)</option>
-                <option value="NY">NY ($15.00)</option>
-                <option value="OTHER">Other</option>
-              </select>
-              <input type="number" step="0.01" id="gen-input-taxes" class="gen-input gen-input-sm" value="8.00">
-            </div>
-          </div>
-          <div class="gen-field-row">
-            <label class="gen-label">Payment Type:</label>
-            <input type="text" id="gen-input-autopay" class="gen-input" value="CHECKING ACCT">
-          </div>
-          <div class="gen-field-row">
-            <label class="gen-label">First Bill Due (days):</label>
+            <label class="gen-label" for="gen-input-duedate">First Bill Due (days):</label>
             <input type="number" id="gen-input-duedate" class="gen-input" value="20">
           </div>
         </div>
@@ -215,15 +178,20 @@
 
         <div class="gen-form-section gen-att-only">
           <h3 class="gen-section-title">AT&T Reimbursement Estimates</h3>
-          <div class="gen-field-row">
-            <label class="gen-checkbox-label">
-              <input type="checkbox" id="gen-check-actfee" checked>
-              <span>Activation fee returned ($35)?</span>
-            </label>
+          <div class="gen-reimb-grid">
+            <div></div>
+            <div class="gen-reimb-col-hdr">Charged</div>
+            <div class="gen-reimb-col-hdr">Reimbursed</div>
+            <label class="gen-label" for="gen-input-act-charged">Activation Fees:</label>
+            <input type="number" step="0.01" id="gen-input-act-charged" class="gen-input" value="35">
+            <input type="number" step="0.01" id="gen-input-act-reimbursed" class="gen-input" value="35">
+            <label class="gen-label" for="gen-input-apy-charged">Autopay delay charges:</label>
+            <input type="number" step="0.01" id="gen-input-apy-charged" class="gen-input" value="10">
+            <input type="number" step="0.01" id="gen-input-apy-reimbursed" class="gen-input" value="10">
           </div>
           <div class="gen-field-row">
-            <label class="gen-label">Non-reimbursed ($):</label>
-            <input type="number" step="0.01" id="gen-input-nonreimbursed" class="gen-input" placeholder="0.00">
+            <label class="gen-label" for="gen-input-nonreimbursed">Other Non-Reimbursed ($):</label>
+            <input type="number" step="0.01" id="gen-input-nonreimbursed" class="gen-input gen-input-sm" value="0" placeholder="0.00">
           </div>
         </div>
       </div>
@@ -252,6 +220,15 @@
 
           <div class="gen-overlay-item ov-autopay" id="ov-autopay">CHECKING ACCT</div>
           <div class="gen-overlay-item ov-duedate" id="ov-duedate">20</div>
+
+          <div id="ov-autopay-strike-wrap" class="gen-autopay-strike-wrap" style="display: none;">
+            <div class="ov-autopay-callout">
+              <span id="ov-autopay-callout-text">optional $10 discount</span>
+              <svg class="ov-autopay-arrow" viewBox="0 0 16 20" fill="none" stroke="#000000" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="1" x2="8" y2="17"></line><polyline points="3 12 8 18 13 12"></polyline></svg>
+            </div>
+            <div class="ov-autopay-strike-line1"></div>
+            <div class="ov-autopay-strike-line2"></div>
+          </div>
 
           <!-- ATT Specific Coordinate Overlays -->
           <div class="gen-overlay-item ov-reimbursed gen-att-only" id="ov-reimbursed">45</div>
@@ -662,6 +639,6 @@
   <div id="doc-iphonetransfer" class="static-doc-container"></div>
   <div id="doc-scrappaper" class="static-doc-container"></div>
 
-  <script type="module" src="js-app.js?v=0.1.37"></script>
+  <script type="module" src="js-app.js?v=0.1.38"></script>
 </body>
 </html>

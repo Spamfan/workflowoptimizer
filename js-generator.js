@@ -1,7 +1,10 @@
-// Prototype Crimson - js-generator.js (v0.1.5)
+// Prototype Crimson - js-generator.js (v0.1.6)
 // Customer Quote & 2-Up Take Home Sheet Generator Engine
 
-export const GENERATOR_VERSION = "v0.1.5";
+export const GENERATOR_VERSION = "v0.1.6";
+const MAX_LINES = 6;
+const STORAGE_KEY_RECENT_DEVICES = 'crimson_gen_recent_devices_v1';
+const STORAGE_KEY_RECENT_BICS = 'crimson_gen_recent_bics_v1';
 
 const STATE_TAX_DEFAULTS = {
   NH: 8.00,
@@ -12,75 +15,235 @@ const STATE_TAX_DEFAULTS = {
   OTHER: 8.00
 };
 
-const CARRIER_PROFILES = {
-  att: { name: 'AT&T', planCost: 50.00, term: '3', autopay: 'CHECKING ACCT', dueDate: 20, maskNotices: false },
-  vzw: { name: 'VZW', planCost: 25.00, term: '3', autopay: 'CHECKING ACCT', dueDate: 14, maskNotices: true },
-  tmo: { name: 'TMO', planCost: 25.00, term: '2', autopay: 'DEBIT', dueDate: 20, maskNotices: true }
+const PLAN_MATRIX = {
+  att: {
+    val2: { label: 'Value 2.0', tiers: [50, 45, 35, 30] },
+    ext2: { label: 'Extra 2.0', tiers: [70, 60, 50, 40] },
+    pre2: { label: 'Premium 2.0', tiers: [90, 80, 65, 55] },
+    custom: { label: 'Custom', tiers: null }
+  },
+  vzw: {
+    simplicity: { label: 'Simplicity', tiers: [25, 25, 25, 25] },
+    custom: { label: 'Custom', tiers: null }
+  },
+  tmo: {
+    ses: { label: 'Super Essentials Saver', tiers: [25, 25, 25, 25] },
+    custom: { label: 'Custom', tiers: null }
+  }
 };
+
+const CARRIER_PROFILES = {
+  att: { name: 'AT&T', defaultPlan: 'val2', defaultAutopay: 'checking', term: '3', dueDate: 20, maskNotices: false },
+  vzw: { name: 'VZW', defaultPlan: 'simplicity', defaultAutopay: 'checking', term: '3', dueDate: 14, maskNotices: true },
+  tmo: { name: 'TMO', defaultPlan: 'ses', defaultAutopay: 'debit', term: '2', dueDate: 20, maskNotices: true }
+};
+
+const AUTOPAY_MATRIX = {
+  att: {
+    checking: { label: 'Yes, Checking', surcharge: 0, sheetLabel: 'CHECKING ACCT', apyDelayPerLine: 10, strike: false },
+    debit: { label: 'Yes, Debit', surcharge: 5, sheetLabel: 'DEBIT CARD', apyDelayPerLine: 5, strike: false },
+    none: { label: 'No autopay', surcharge: 10, sheetLabel: 'CHECKING ACCT', apyDelayPerLine: 0, strike: true }
+  },
+  vzw: {
+    checking: { label: 'Yes, Checking', surcharge: 0, sheetLabel: 'CHECKING ACCT', apyDelayPerLine: 0, strike: false },
+    debit: { label: 'Yes, Debit', surcharge: 10, sheetLabel: 'DEBIT CARD', apyDelayPerLine: 0, strike: false },
+    none: { label: 'No autopay', surcharge: 10, sheetLabel: 'CHECKING ACCT', apyDelayPerLine: 0, strike: true }
+  },
+  tmo: {
+    checking: { label: 'Yes, Checking', surcharge: 0, sheetLabel: 'CHECKING ACCT', apyDelayPerLine: 0, strike: false },
+    debit: { label: 'Yes, Debit', surcharge: 0, sheetLabel: 'DEBIT CARD', apyDelayPerLine: 0, strike: false },
+    none: { label: 'No autopay', surcharge: 5, sheetLabel: 'DEBIT CARD', apyDelayPerLine: 0, strike: true },
+    cash: { label: 'Paying cash in person', surcharge: 10, sheetLabel: 'DEBIT CARD', apyDelayPerLine: 0, strike: true }
+  }
+};
+
+function createLine(carrier = 'att', taxAmount = STATE_TAX_DEFAULTS.NH) {
+  const profile = CARRIER_PROFILES[carrier] || CARRIER_PROFILES.att;
+  const plan = PLAN_MATRIX[carrier]?.[profile.defaultPlan];
+  return {
+    name: '', phoneNumber: '', planKey: profile.defaultPlan, planCost: plan ? plan.tiers[0] : 0,
+    planCustom: false, taxes: taxAmount, taxesCustom: false,
+    deviceId: '', deviceName: 'None', deviceRetail: 0, deviceCredit: 0, creditMode: 'none'
+  };
+}
 
 export const genState = {
-  carrier: 'att',
-  customerName: '',
-  phoneNumber: '',
-  planCost: 50.00,
-  deviceRetailMonthly: 0.00,
-  deviceMonthlyCredit: 0.00,
-  term: '3',
-  state: 'NH',
-  taxes: 8.00,
-  autopayMethod: 'CHECKING ACCT',
-  dueDateDays: 20,
-  maskNotices: false,
-  autopayCredit: 10.00,
-  actFeeReturned: true,
-  nonReimbursed: 0.00
+  carrier: 'att', state: 'NH', autopayType: 'checking', autopayMethod: 'CHECKING ACCT',
+  term: '3', dueDateDays: 20, maskNotices: false,
+  actFeeCharged: 35, actFeeReimbursed: 35, actFeeChargedCustom: false, actFeeReimbursedCustom: false,
+  apyDelayCharged: 10, apyDelayReimbursed: 10, apyDelayChargedCustom: false, apyDelayReimbursedCustom: false,
+  otherNonReimbursed: 0,
+  lines: [createLine('att', STATE_TAX_DEFAULTS.NH)]
 };
 
+let catalogDevices = [];
+let catalogFetcher = null;
+let catalogLoadPromise = null;
+const comboHighlight = {};
+
+function escHtml(str) {
+  return String(str ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+async function ensureCatalogLoaded() {
+  if (catalogDevices.length > 0) return catalogDevices;
+  if (!catalogLoadPromise) {
+    const loader = catalogFetcher || (async () => (await fetch('./data-stats.json?t=' + Date.now())).json());
+    catalogLoadPromise = loader().then(data => {
+      const entries = Object.entries((data && data.devices) || {});
+      catalogDevices = entries.map(([id, d]) => ({
+        id, name: d.name || id, abbr: d.abbr || '',
+        attMO: d.attMO, vzwMO: d.vzwMO, tmoMOADP: d.tmoMOADP, tmoMO: d.tmoMO
+      })).sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
+      return catalogDevices;
+    }).catch(() => { catalogLoadPromise = null; return []; });
+  }
+  return catalogLoadPromise;
+}
+
+function getCarrierDevices(carrier) {
+  return catalogDevices.reduce((acc, d) => {
+    if (carrier === 'att' && d.attMO !== null && d.attMO !== undefined) acc.push({ ...d, price: Number(d.attMO) || 0 });
+    else if (carrier === 'vzw' && d.vzwMO !== null && d.vzwMO !== undefined) acc.push({ ...d, price: Number(d.vzwMO) || 0 });
+    else if (carrier === 'tmo' && ((d.tmoMOADP !== null && d.tmoMOADP !== undefined) || (d.tmoMO !== null && d.tmoMO !== undefined))) {
+      acc.push({ ...d, price: Number(d.tmoMOADP) || 0 });
+    }
+    return acc;
+  }, []);
+}
+
+function readStore(key) {
+  try { return JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch { return {}; }
+}
+
+function writeStore(key, obj) {
+  try { localStorage.setItem(key, JSON.stringify(obj)); } catch {}
+}
+
+function getRecentDeviceIds(carrier) {
+  const data = readStore(STORAGE_KEY_RECENT_DEVICES);
+  return Array.isArray(data[carrier]) ? data[carrier].slice(0, 3) : [];
+}
+
+function recordRecentDevice(carrier, deviceId) {
+  if (!deviceId) return;
+  const data = readStore(STORAGE_KEY_RECENT_DEVICES);
+  const list = (Array.isArray(data[carrier]) ? data[carrier] : []).filter(id => id !== deviceId);
+  list.unshift(deviceId);
+  data[carrier] = list.slice(0, 3);
+  writeStore(STORAGE_KEY_RECENT_DEVICES, data);
+}
+
+function getRecentBics(carrier, deviceId) {
+  if (!deviceId) return [];
+  const data = readStore(STORAGE_KEY_RECENT_BICS);
+  const key = `${carrier}:${deviceId}`;
+  return Array.isArray(data[key]) ? data[key].slice(0, 3) : [];
+}
+
+function recordRecentBic(carrier, deviceId, amount) {
+  const val = Number(amount);
+  if (!deviceId || !Number.isFinite(val) || val <= 0) return;
+  const data = readStore(STORAGE_KEY_RECENT_BICS);
+  const key = `${carrier}:${deviceId}`;
+  const now = new Date();
+  const dateStr = `${now.getMonth() + 1}/${now.getDate()}`;
+  const list = (Array.isArray(data[key]) ? data[key] : []).filter(r => Number(r.amount).toFixed(2) !== val.toFixed(2));
+  list.unshift({ amount: +val.toFixed(2), date: dateStr });
+  data[key] = list.slice(0, 3);
+  writeStore(STORAGE_KEY_RECENT_BICS, data);
+}
+
+function formatPhone(val) {
+  const raw = String(val || '').replace(/\D/g, '').slice(0, 10);
+  if (raw.length > 6) return `${raw.slice(0, 3)} - ${raw.slice(3, 6)} - ${raw.slice(6)}`;
+  if (raw.length > 3) return `${raw.slice(0, 3)} - ${raw.slice(3)}`;
+  return raw;
+}
+
+function formatMoneyTrim(val) {
+  const n = Number(val) || 0;
+  return Number.isInteger(n) ? n.toFixed(0) : n.toFixed(2);
+}
+
+function getLinePlanPrice(carrier, planKey, lineCount, autopayType) {
+  const plan = PLAN_MATRIX[carrier]?.[planKey];
+  if (!plan || !plan.tiers) return null;
+  const base = plan.tiers[Math.min(Math.max(lineCount, 1), 4) - 1];
+  const surcharge = AUTOPAY_MATRIX[carrier]?.[autopayType]?.surcharge || 0;
+  return base + surcharge;
+}
+
+function recalcDerivedDefaults() {
+  const count = genState.lines.length;
+  genState.lines.forEach(line => {
+    if (!line.planCustom && line.planKey !== 'custom') {
+      const price = getLinePlanPrice(genState.carrier, line.planKey, count, genState.autopayType);
+      if (price !== null) line.planCost = price;
+    }
+  });
+  const defaultAct = 35 * count;
+  const apyPerLine = AUTOPAY_MATRIX.att[genState.autopayType]?.apyDelayPerLine ?? 0;
+  const defaultApy = apyPerLine * count;
+  if (!genState.actFeeChargedCustom) genState.actFeeCharged = defaultAct;
+  if (!genState.actFeeReimbursedCustom) genState.actFeeReimbursed = defaultAct;
+  if (!genState.apyDelayChargedCustom) genState.apyDelayCharged = defaultApy;
+  if (!genState.apyDelayReimbursedCustom) genState.apyDelayReimbursed = defaultApy;
+}
+
 export function calculateBill() {
-  const deviceNet = Math.max(0, genState.deviceRetailMonthly - genState.deviceMonthlyCredit);
-  const deviceDiscount = Math.max(0, genState.deviceMonthlyCredit);
-  const monthlyTotal = Math.ceil(genState.planCost + deviceNet + genState.taxes);
+  let totalPlan = 0;
+  let totalDeviceNet = 0;
+  let totalTaxes = 0;
+  let totalDeviceDiscount = 0;
 
-  const reimbursedActual = (genState.autopayCredit || 0) +
-    (genState.actFeeReturned ? 35.00 : 0.00) +
-    deviceDiscount;
+  genState.lines.forEach(line => {
+    const retail = Math.max(0, Number(line.deviceRetail) || 0);
+    const credit = Math.max(0, Number(line.deviceCredit) || 0);
+    totalPlan += Math.max(0, Number(line.planCost) || 0);
+    totalDeviceNet += Math.max(0, retail - credit);
+    totalDeviceDiscount += Math.min(retail, credit);
+    totalTaxes += Math.max(0, Number(line.taxes) || 0);
+  });
+
+  const monthlyTotal = Math.ceil(totalPlan + totalDeviceNet + totalTaxes);
+  const actCharged = Math.max(0, Number(genState.actFeeCharged) || 0);
+  const actReimb = Math.max(0, Number(genState.actFeeReimbursed) || 0);
+  const apyCharged = Math.max(0, Number(genState.apyDelayCharged) || 0);
+  const apyReimb = Math.max(0, Number(genState.apyDelayReimbursed) || 0);
+  const otherNonReimb = Math.max(0, Number(genState.otherNonReimbursed) || 0);
+
+  const reimbursedActual = totalDeviceDiscount + actReimb + apyReimb;
   const reimbursedDisplay = Math.floor(reimbursedActual);
-
-  const nonReimbursedActual = Math.max(0, genState.nonReimbursed || 0);
+  const nonReimbursedActual = Math.max(0, actCharged - actReimb) + Math.max(0, apyCharged - apyReimb) + otherNonReimb;
   const bill1Actual = Math.ceil(monthlyTotal + reimbursedActual + nonReimbursedActual);
   const carrierBill1 = bill1Actual;
-  const carrierSubsequent = Math.ceil(monthlyTotal + (genState.autopayCredit || 0) + deviceDiscount);
+  const carrierSubsequent = Math.ceil(monthlyTotal + totalDeviceDiscount + apyReimb);
+
+  const apOpt = AUTOPAY_MATRIX[genState.carrier]?.[genState.autopayType];
+  const autopayStrikeActive = Boolean(apOpt && apOpt.strike);
+  const autopayDiscountTotal = (apOpt ? apOpt.surcharge : 0) * genState.lines.length;
 
   return {
-    deviceNet,
-    deviceDiscount,
-    monthlyTotal,
-    reimbursedActual,
-    reimbursedDisplay,
-    nonReimbursedActual,
-    bill1Actual,
-    carrierBill1,
-    carrierSubsequent
+    totalPlan, totalDeviceNet, totalTaxes, totalDeviceDiscount, monthlyTotal,
+    reimbursedActual, reimbursedDisplay, nonReimbursedActual,
+    bill1Actual, carrierBill1, carrierSubsequent,
+    autopayStrikeActive, autopayDiscountTotal
   };
 }
 
 export function updatePreview() {
   const calc = calculateBill();
+  const line1 = genState.lines[0] || createLine(genState.carrier);
 
-  // Carrier pills sync
-  const carrierPills = document.querySelectorAll('.gen-carrier-pill');
-  carrierPills.forEach(pill => {
+  document.querySelectorAll('.gen-carrier-pill').forEach(pill => {
     pill.classList.toggle('active', pill.dataset.carrier === genState.carrier);
   });
 
-  // Section visibility (ATT shows notices; non-ATT shows mask toggle)
-  const attSections = document.querySelectorAll('.gen-att-only');
-  attSections.forEach(el => {
+  document.querySelectorAll('.gen-att-only').forEach(el => {
     el.style.display = genState.carrier === 'att' ? 'flex' : 'none';
   });
-
-  const nonAttSections = document.querySelectorAll('.gen-non-att-only');
-  nonAttSections.forEach(el => {
+  document.querySelectorAll('.gen-non-att-only').forEach(el => {
     el.style.display = genState.carrier === 'att' ? 'none' : 'flex';
   });
 
@@ -89,7 +252,6 @@ export function updatePreview() {
     previewMask.style.display = (genState.carrier !== 'att' && genState.maskNotices) ? 'block' : 'none';
   }
 
-  // Coordinate overlay text updates
   const setEl = (id, text) => {
     const el = document.getElementById(id);
     if (el) el.innerHTML = text;
@@ -99,7 +261,7 @@ export function updatePreview() {
   setEl('ov-carrier', carrierProfile.name);
   const nameEl = document.getElementById('ov-name');
   if (nameEl) {
-    nameEl.textContent = genState.customerName || '';
+    nameEl.textContent = line1.name || '';
     nameEl.style.fontSize = '2.00cqi';
     const stageEl = document.getElementById('gen-paper-stage');
     const maxWidthPx = stageEl ? stageEl.clientWidth * 0.142 : 0;
@@ -113,25 +275,29 @@ export function updatePreview() {
     }
   }
 
-  const digits = (genState.phoneNumber || '').replace(/\D/g, '');
+  const digits = (line1.phoneNumber || '').replace(/\D/g, '');
   setEl('ov-num-area', digits.length >= 3 ? digits.slice(0, 3) : digits);
   setEl('ov-num-prefix', digits.length > 3 ? digits.slice(3, 6) : '');
   setEl('ov-num-line', digits.length > 6 ? digits.slice(6, 10) : '');
 
-  setEl('ov-plan', genState.planCost > 0 ? genState.planCost.toFixed(0) : '0');
-
-  const devNetText = calc.deviceNet > 0 ? calc.deviceNet.toFixed(2) : 'N/A';
-  setEl('ov-device', devNetText);
-  setEl('ov-taxes', genState.taxes.toFixed(2));
+  setEl('ov-plan', calc.totalPlan > 0 ? formatMoneyTrim(calc.totalPlan) : '0');
+  setEl('ov-device', calc.totalDeviceNet > 0 ? calc.totalDeviceNet.toFixed(2) : 'N/A');
+  setEl('ov-taxes', calc.totalTaxes.toFixed(2));
   setEl('ov-monthly', `${calc.monthlyTotal}`);
   setEl('ov-term', `${genState.term || '3'}`);
-  setEl('ov-autopay', genState.autopayMethod);
+  setEl('ov-autopay', escHtml(genState.autopayMethod));
   setEl('ov-duedate', `${genState.dueDateDays}`);
 
-  // ATT notices overlays
+  const strikeWrap = document.getElementById('ov-autopay-strike-wrap');
+  if (strikeWrap) {
+    strikeWrap.style.display = calc.autopayStrikeActive ? 'block' : 'none';
+    const calloutEl = document.getElementById('ov-autopay-callout-text');
+    if (calloutEl) calloutEl.textContent = `optional $${formatMoneyTrim(calc.autopayDiscountTotal)} discount`;
+  }
+
   if (genState.carrier === 'att') {
     setEl('ov-reimbursed', `${calc.reimbursedDisplay}`);
-    setEl('ov-nonreimbursed', calc.nonReimbursedActual > 0 ? calc.nonReimbursedActual.toFixed(0) : 'N/A');
+    setEl('ov-nonreimbursed', calc.nonReimbursedActual > 0 ? formatMoneyTrim(calc.nonReimbursedActual) : 'N/A');
     setEl('ov-bill1-actual', `${calc.bill1Actual}`);
     setEl('ov-bill2-actual', `${calc.monthlyTotal}<span class="ov-bill-drop">-X</span>`);
     setEl('ov-bill3-actual', `${calc.monthlyTotal}<span class="ov-bill-drop">-X</span>`);
@@ -143,24 +309,157 @@ export function updatePreview() {
   }
 }
 
+function buildCreditOptionsHtml(carrier, line) {
+  const bics = getRecentBics(carrier, line.deviceId);
+  const recentOpts = bics.map((r, i) =>
+    `<option value="recent:${i}"${line.creditMode === `recent:${i}` ? ' selected' : ''}>${escHtml(r.date)} — $${Number(r.amount).toFixed(2)}</option>`
+  ).join('');
+  return `${recentOpts}<option value="none"${line.creditMode === 'none' ? ' selected' : ''}>None ($0)</option><option value="custom"${line.creditMode === 'custom' ? ' selected' : ''}>Custom</option>`;
+}
+
+function buildLineCardHtml(line, idx) {
+  const isFirst = idx === 0;
+  const plans = PLAN_MATRIX[genState.carrier] || PLAN_MATRIX.att;
+  const planOpts = Object.entries(plans).map(([k, p]) =>
+    `<option value="${k}"${line.planKey === k ? ' selected' : ''}>${escHtml(p.label)}</option>`
+  ).join('');
+  const apOpts = Object.entries(AUTOPAY_MATRIX[genState.carrier] || AUTOPAY_MATRIX.att).map(([k, o]) =>
+    `<option value="${k}"${genState.autopayType === k ? ' selected' : ''}>${escHtml(o.label)}</option>`
+  ).join('');
+  const stateOpts = Object.entries(STATE_TAX_DEFAULTS).map(([st, amt]) =>
+    `<option value="${st}"${genState.state === st ? ' selected' : ''}>${st === 'OTHER' ? 'Other ($8.00)' : `${st} ($${amt.toFixed(2)})`}</option>`
+  ).join('');
+
+  return `<div class="gen-line-card" data-line-idx="${idx}">
+    <div class="gen-line-header">
+      <h3 class="gen-section-title">${isFirst ? 'Customer Info' : `Line ${idx + 1}`}</h3>
+      ${isFirst ? '' : `<button type="button" class="gen-line-remove-btn" data-remove-line="${idx}" title="Remove Line ${idx + 1}">Remove</button>`}
+    </div>
+    <div class="gen-field-row"><label class="gen-label">Name:</label><input type="text" class="gen-input gen-line-name" data-line-idx="${idx}" value="${escHtml(line.name)}" placeholder="Customer Name" maxlength="26"></div>
+    <div class="gen-field-row"><label class="gen-label">Number:</label><input type="tel" class="gen-input gen-line-phone" data-line-idx="${idx}" value="${escHtml(line.phoneNumber)}" placeholder="603 - 555 - 0123" maxlength="16"></div>
+    <div class="gen-field-row"><label class="gen-label">Plan</label><div class="gen-input-group"><select class="gen-select gen-plan-select" data-line-idx="${idx}">${planOpts}</select><input type="number" step="0.01" class="gen-input gen-input-sm gen-plan-input" data-line-idx="${idx}" value="${line.planCost}"></div></div>
+    ${isFirst ? `<div class="gen-field-row"><label class="gen-label">Autopay?</label><select id="gen-select-autopay" class="gen-select">${apOpts}</select></div>
+    <div class="gen-subrow-autopay"><label class="gen-label-xs" for="gen-input-autopay">Autopay label:</label><input type="text" id="gen-input-autopay" class="gen-input gen-input-xs" value="${escHtml(genState.autopayMethod)}"></div>
+    <div class="gen-field-row"><label class="gen-label">State Taxes ($):</label><div class="gen-input-group"><select id="gen-select-state" class="gen-select">${stateOpts}</select><input type="number" step="0.01" class="gen-input gen-input-sm gen-tax-input" data-line-idx="0" value="${line.taxes}"></div></div>`
+      : `<div class="gen-field-row"><label class="gen-label">State Taxes (${escHtml(genState.state)}) ($):</label><input type="number" step="0.01" class="gen-input gen-input-sm gen-tax-input" data-line-idx="${idx}" value="${line.taxes}"></div>`}
+    <div class="gen-field-row"><label class="gen-label">Device Retail/mo ($):</label><div class="gen-input-group"><div class="gen-combobox-wrap" data-line-idx="${idx}"><input type="text" class="gen-input gen-device-search" data-line-idx="${idx}" value="${escHtml(line.deviceName)}" placeholder="Search device..." autocomplete="off"><div class="gen-combobox-list" data-line-idx="${idx}" style="display: none;"></div></div><input type="number" step="0.01" class="gen-input gen-input-sm gen-retail-input" data-line-idx="${idx}" value="${line.deviceRetail || ''}" placeholder="0.00"></div></div>
+    <div class="gen-field-row"><label class="gen-label">Device Credit/mo ($):</label><div class="gen-input-group"><select class="gen-select gen-credit-select" data-line-idx="${idx}">${buildCreditOptionsHtml(genState.carrier, line)}</select><input type="number" step="0.01" class="gen-input gen-input-sm gen-credit-input" data-line-idx="${idx}" value="${line.deviceCredit || ''}" placeholder="0.00"></div></div>
+  </div>`;
+}
+
+function renderLinesUI() {
+  const container = document.getElementById('gen-lines-container');
+  if (!container) return;
+  container.innerHTML = genState.lines.map((line, i) => buildLineCardHtml(line, i)).join('');
+}
+
+function closeAllComboboxes(restoreNames = true) {
+  document.querySelectorAll('.gen-combobox-list').forEach(list => {
+    list.style.display = 'none';
+    if (restoreNames) {
+      const idx = Number(list.dataset.lineIdx);
+      const input = document.querySelector(`.gen-device-search[data-line-idx="${idx}"]`);
+      if (input && genState.lines[idx]) input.value = genState.lines[idx].deviceName;
+    }
+  });
+}
+
+function renderDeviceOptions(lineIdx, query = '') {
+  const listEl = document.querySelector(`.gen-combobox-list[data-line-idx="${lineIdx}"]`);
+  if (!listEl) return;
+  const available = getCarrierDevices(genState.carrier);
+  const q = String(query || '').trim().toLowerCase();
+  let items = [];
+
+  if (!q) {
+    const recIds = getRecentDeviceIds(genState.carrier);
+    const byId = new Map(available.map(d => [d.id, d]));
+    const recDevs = recIds.map(id => byId.get(id)).filter(Boolean);
+    const base = recDevs.length > 0 ? recDevs : available.slice(0, 10);
+    items = [...base.map(d => ({ id: d.id, name: d.name, price: d.price })), { id: '', name: 'None', price: 0 }];
+  } else {
+    items = available.filter(d => d.name.toLowerCase().includes(q) || d.abbr.toLowerCase().includes(q))
+      .slice(0, 10).map(d => ({ id: d.id, name: d.name, price: d.price }));
+    if ('none'.includes(q) && items.length < 10) items.push({ id: '', name: 'None', price: 0 });
+  }
+
+  comboHighlight[lineIdx] = 0;
+  listEl.innerHTML = items.length === 0
+    ? '<div class="gen-combobox-empty">No matching devices</div>'
+    : items.map((it, i) => `<div class="gen-combobox-item${i === 0 ? ' highlighted' : ''}" data-line-idx="${lineIdx}" data-device-id="${escHtml(it.id)}"><span>${escHtml(it.name)}</span><span class="gen-combobox-price">$${it.price.toFixed(2)}</span></div>`).join('');
+  listEl.style.display = 'block';
+}
+
+function syncLineRowDom(lineIdx) {
+  const line = genState.lines[lineIdx];
+  if (!line) return;
+  const searchEl = document.querySelector(`.gen-device-search[data-line-idx="${lineIdx}"]`);
+  const retailEl = document.querySelector(`.gen-retail-input[data-line-idx="${lineIdx}"]`);
+  const creditSel = document.querySelector(`.gen-credit-select[data-line-idx="${lineIdx}"]`);
+  const creditIn = document.querySelector(`.gen-credit-input[data-line-idx="${lineIdx}"]`);
+  if (searchEl) searchEl.value = line.deviceName;
+  if (retailEl) retailEl.value = line.deviceRetail || '';
+  if (creditSel) { creditSel.innerHTML = buildCreditOptionsHtml(genState.carrier, line); creditSel.value = line.creditMode; }
+  if (creditIn) creditIn.value = line.deviceCredit || '';
+}
+
+function selectDeviceOption(lineIdx, deviceId) {
+  const line = genState.lines[lineIdx];
+  if (!line) return;
+  if (!deviceId) {
+    line.deviceId = ''; line.deviceName = 'None'; line.deviceRetail = 0; line.deviceCredit = 0; line.creditMode = 'none';
+  } else {
+    const dev = getCarrierDevices(genState.carrier).find(d => d.id === deviceId);
+    if (!dev) return;
+    line.deviceId = dev.id; line.deviceName = dev.name; line.deviceRetail = dev.price;
+    recordRecentDevice(genState.carrier, dev.id);
+    const bics = getRecentBics(genState.carrier, dev.id);
+    line.deviceCredit = bics.length > 0 ? bics[0].amount : 0;
+    line.creditMode = bics.length > 0 ? 'recent:0' : 'none';
+  }
+  closeAllComboboxes(false);
+  syncLineRowDom(lineIdx);
+  updatePreview();
+}
+
+function switchCarrier(carrier) {
+  const profile = CARRIER_PROFILES[carrier] || CARRIER_PROFILES.att;
+  genState.carrier = carrier;
+  genState.autopayType = profile.defaultAutopay;
+  genState.autopayMethod = AUTOPAY_MATRIX[carrier][profile.defaultAutopay].sheetLabel;
+  genState.term = profile.term;
+  genState.dueDateDays = profile.dueDate;
+  genState.maskNotices = profile.maskNotices;
+  genState.actFeeChargedCustom = genState.actFeeReimbursedCustom = false;
+  genState.apyDelayChargedCustom = genState.apyDelayReimbursedCustom = false;
+  genState.lines.forEach(line => {
+    line.planKey = profile.defaultPlan; line.planCustom = false;
+    line.deviceId = ''; line.deviceName = 'None'; line.deviceRetail = 0; line.deviceCredit = 0; line.creditMode = 'none';
+  });
+  recalcDerivedDefaults();
+  renderLinesUI();
+  syncInputsFromState();
+  updatePreview();
+}
+
 export function resetGenerator() {
   const profile = CARRIER_PROFILES.att;
   genState.carrier = 'att';
-  genState.customerName = '';
-  genState.phoneNumber = '';
-  genState.planCost = profile.planCost;
-  genState.deviceRetailMonthly = 0.00;
-  genState.deviceMonthlyCredit = 0.00;
-  genState.term = profile.term;
   genState.state = 'NH';
-  genState.taxes = STATE_TAX_DEFAULTS.NH;
-  genState.autopayMethod = profile.autopay;
+  genState.autopayType = profile.defaultAutopay;
+  genState.autopayMethod = AUTOPAY_MATRIX.att[profile.defaultAutopay].sheetLabel;
+  genState.term = profile.term;
   genState.dueDateDays = profile.dueDate;
   genState.maskNotices = profile.maskNotices;
-  genState.autopayCredit = 10.00;
-  genState.actFeeReturned = true;
-  genState.nonReimbursed = 0.00;
+  genState.actFeeChargedCustom = false;
+  genState.actFeeReimbursedCustom = false;
+  genState.apyDelayChargedCustom = false;
+  genState.apyDelayReimbursedCustom = false;
+  genState.otherNonReimbursed = 0;
+  genState.lines = [createLine('att', STATE_TAX_DEFAULTS.NH)];
 
+  recalcDerivedDefaults();
+  renderLinesUI();
   syncInputsFromState();
   updatePreview();
 }
@@ -175,19 +474,21 @@ function syncInputsFromState() {
     if (el) el.checked = val;
   };
 
-  setVal('gen-input-name', genState.customerName);
-  setVal('gen-input-phone', genState.phoneNumber);
-  setVal('gen-input-plan', genState.planCost);
-  setVal('gen-input-dev-retail', genState.deviceRetailMonthly || '');
-  setVal('gen-input-dev-credit', genState.deviceMonthlyCredit || '');
-  setVal('gen-input-term', genState.term);
-  setVal('gen-select-state', genState.state);
-  setVal('gen-input-taxes', genState.taxes);
-  setVal('gen-input-autopay', genState.autopayMethod);
+  setVal('gen-select-term', genState.term);
   setVal('gen-input-duedate', genState.dueDateDays);
   setChecked('gen-check-mask-notices', genState.maskNotices);
-  setChecked('gen-check-actfee', genState.actFeeReturned);
-  setVal('gen-input-nonreimbursed', genState.nonReimbursed || '');
+  setVal('gen-input-act-charged', genState.actFeeCharged);
+  setVal('gen-input-act-reimbursed', genState.actFeeReimbursed);
+  setVal('gen-input-apy-charged', genState.apyDelayCharged);
+  setVal('gen-input-apy-reimbursed', genState.apyDelayReimbursed);
+  setVal('gen-input-nonreimbursed', genState.otherNonReimbursed);
+
+  const addBtn = document.getElementById('btn-gen-add-line');
+  if (addBtn) {
+    const atMax = genState.lines.length >= MAX_LINES;
+    addBtn.style.display = atMax ? 'none' : 'inline-flex';
+    addBtn.textContent = `+ Line ${genState.lines.length + 1}`;
+  }
 }
 
 export function printGeneratorSheet() {
@@ -200,110 +501,178 @@ export function printGeneratorSheet() {
   }, 100);
 }
 
-export function initGeneratorEngine() {
+function handleLineValueEvent(e) {
+  const t = e.target;
+  if (e.type === 'input' && t.tagName === 'SELECT') return;
+  if (e.type === 'change' && t.classList.contains('gen-device-search')) return;
+  if (t.id === 'gen-select-autopay') {
+    genState.autopayType = t.value;
+    const apOpt = AUTOPAY_MATRIX[genState.carrier]?.[t.value];
+    if (apOpt) genState.autopayMethod = apOpt.sheetLabel;
+    recalcDerivedDefaults();
+    renderLinesUI();
+    syncInputsFromState();
+    return updatePreview();
+  }
+  if (t.id === 'gen-input-autopay') { genState.autopayMethod = t.value; return updatePreview(); }
+  if (t.id === 'gen-select-state') {
+    genState.state = t.value;
+    const defTax = STATE_TAX_DEFAULTS[t.value] ?? 8.00;
+    genState.lines.forEach((l, i) => { if (i === 0 || !l.taxesCustom) { l.taxes = defTax; if (i === 0) l.taxesCustom = false; } });
+    renderLinesUI();
+    return updatePreview();
+  }
+  const idx = Number(t.dataset.lineIdx);
+  const line = genState.lines[idx];
+  if (!line) return;
+  if (t.classList.contains('gen-line-name')) line.name = t.value;
+  else if (t.classList.contains('gen-line-phone')) { t.value = formatPhone(t.value); line.phoneNumber = t.value; }
+  else if (t.classList.contains('gen-plan-select')) {
+    line.planKey = t.value; line.planCustom = (t.value === 'custom');
+    recalcDerivedDefaults();
+    const pIn = document.querySelector(`.gen-plan-input[data-line-idx="${idx}"]`);
+    if (pIn) { if (!line.planCustom) pIn.value = line.planCost; else pIn.focus(); }
+  } else if (t.classList.contains('gen-plan-input')) {
+    line.planCost = parseFloat(t.value) || 0; line.planCustom = true; line.planKey = 'custom';
+    const pSel = document.querySelector(`.gen-plan-select[data-line-idx="${idx}"]`);
+    if (pSel) pSel.value = 'custom';
+  } else if (t.classList.contains('gen-tax-input')) { line.taxes = parseFloat(t.value) || 0; line.taxesCustom = true; }
+  else if (t.classList.contains('gen-device-search')) { renderDeviceOptions(idx, t.value); return; }
+  else if (t.classList.contains('gen-retail-input')) line.deviceRetail = parseFloat(t.value) || 0;
+  else if (t.classList.contains('gen-credit-select')) {
+    line.creditMode = t.value;
+    const cIn = document.querySelector(`.gen-credit-input[data-line-idx="${idx}"]`);
+    if (t.value === 'none') { line.deviceCredit = 0; if (cIn) cIn.value = ''; }
+    else if (t.value === 'custom') { if (cIn) cIn.focus(); }
+    else if (t.value.startsWith('recent:')) {
+      const r = getRecentBics(genState.carrier, line.deviceId)[Number(t.value.split(':')[1])];
+      line.deviceCredit = r ? Number(r.amount) : 0; if (cIn) cIn.value = line.deviceCredit || '';
+    }
+  } else if (t.classList.contains('gen-credit-input')) {
+    line.deviceCredit = parseFloat(t.value) || 0;
+    line.creditMode = line.deviceCredit > 0 ? 'custom' : 'none';
+    const cSel = document.querySelector(`.gen-credit-select[data-line-idx="${idx}"]`);
+    if (cSel) cSel.value = line.creditMode;
+  }
+  updatePreview();
+}
+
+function bindLineContainerEvents() {
+  const container = document.getElementById('gen-lines-container');
+  if (!container) return;
+
+  container.addEventListener('input', handleLineValueEvent);
+  container.addEventListener('change', (e) => {
+    handleLineValueEvent(e);
+    if (e.target.classList.contains('gen-credit-input')) {
+      const idx = Number(e.target.dataset.lineIdx);
+      const line = genState.lines[idx];
+      if (line && line.deviceId && line.deviceCredit > 0) {
+        recordRecentBic(genState.carrier, line.deviceId, line.deviceCredit);
+        line.creditMode = 'recent:0';
+        syncLineRowDom(idx);
+      }
+    }
+  });
+
+  container.addEventListener('focusin', (e) => {
+    if (!e.target.classList.contains('gen-device-search')) return;
+    const idx = Number(e.target.dataset.lineIdx);
+    e.target.select();
+    ensureCatalogLoaded().then(() => renderDeviceOptions(idx, ''));
+  });
+
+  container.addEventListener('focusout', (e) => {
+    if (e.target.classList.contains('gen-credit-input')) {
+      const idx = Number(e.target.dataset.lineIdx);
+      const line = genState.lines[idx];
+      if (line && line.creditMode === 'custom' && line.deviceId && line.deviceCredit > 0) {
+        recordRecentBic(genState.carrier, line.deviceId, line.deviceCredit);
+        line.creditMode = 'recent:0';
+        syncLineRowDom(idx);
+      }
+    } else if (e.target.classList.contains('gen-device-search')) {
+      setTimeout(() => { if (!e.target.matches(':focus')) closeAllComboboxes(true); }, 120);
+    }
+  });
+
+  container.addEventListener('keydown', (e) => {
+    if (!e.target.classList.contains('gen-device-search')) return;
+    const idx = Number(e.target.dataset.lineIdx);
+    const listEl = document.querySelector(`.gen-combobox-list[data-line-idx="${idx}"]`);
+    const items = listEl ? Array.from(listEl.querySelectorAll('.gen-combobox-item')) : [];
+    if (e.key === 'Escape') { e.preventDefault(); closeAllComboboxes(true); e.target.blur(); return; }
+    if (!items.length) return;
+    let cur = comboHighlight[idx] || 0;
+    if (e.key === 'ArrowDown') { e.preventDefault(); cur = (cur + 1) % items.length; }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); cur = (cur - 1 + items.length) % items.length; }
+    else if (e.key === 'Enter') { e.preventDefault(); selectDeviceOption(idx, items[cur].dataset.deviceId); e.target.blur(); return; }
+    else return;
+    comboHighlight[idx] = cur;
+    items.forEach((el, i) => el.classList.toggle('highlighted', i === cur));
+    items[cur].scrollIntoView({ block: 'nearest' });
+  });
+
+  container.addEventListener('mousedown', (e) => {
+    const item = e.target.closest('.gen-combobox-item');
+    if (!item) return;
+    e.preventDefault();
+    selectDeviceOption(Number(item.dataset.lineIdx), item.dataset.deviceId);
+  });
+
+  container.addEventListener('click', (e) => {
+    const rmBtn = e.target.closest('.gen-line-remove-btn');
+    if (!rmBtn || genState.lines.length <= 1) return;
+    genState.lines.splice(Number(rmBtn.dataset.removeLine), 1);
+    recalcDerivedDefaults();
+    renderLinesUI();
+    syncInputsFromState();
+    updatePreview();
+  });
+}
+
+export function initGeneratorEngine({ fetchCatalog } = {}) {
+  if (typeof fetchCatalog === 'function') catalogFetcher = fetchCatalog;
+  ensureCatalogLoaded();
   const bindInput = (id, eventName, handler) => {
     const el = document.getElementById(id);
     if (el) el.addEventListener(eventName, handler);
   };
 
   document.querySelectorAll('.gen-carrier-pill').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const carrier = btn.dataset.carrier;
-      if (!carrier) return;
-      genState.carrier = carrier;
-      const profile = CARRIER_PROFILES[carrier] || CARRIER_PROFILES.att;
-      genState.planCost = profile.planCost;
-      genState.term = profile.term;
-      genState.autopayMethod = profile.autopay;
-      genState.dueDateDays = profile.dueDate;
-      genState.maskNotices = profile.maskNotices;
-      syncInputsFromState();
-      updatePreview();
-    });
+    btn.addEventListener('click', () => { if (btn.dataset.carrier) switchCarrier(btn.dataset.carrier); });
   });
 
-  bindInput('gen-input-name', 'input', (e) => {
-    genState.customerName = e.target.value;
+  bindInput('btn-gen-add-line', 'click', () => {
+    if (genState.lines.length >= MAX_LINES) return;
+    const baseTax = genState.lines[0] ? genState.lines[0].taxes : (STATE_TAX_DEFAULTS[genState.state] ?? 8.00);
+    genState.lines.push(createLine(genState.carrier, baseTax));
+    recalcDerivedDefaults();
+    renderLinesUI();
+    syncInputsFromState();
     updatePreview();
   });
 
-  bindInput('gen-input-phone', 'input', (e) => {
-    let raw = e.target.value.replace(/\D/g, '').slice(0, 10);
-    if (raw.length > 6) {
-      e.target.value = `${raw.slice(0, 3)} - ${raw.slice(3, 6)} - ${raw.slice(6)}`;
-    } else if (raw.length > 3) {
-      e.target.value = `${raw.slice(0, 3)} - ${raw.slice(3)}`;
-    } else {
-      e.target.value = raw;
-    }
-    genState.phoneNumber = e.target.value;
-    updatePreview();
+  bindInput('gen-select-term', 'change', (e) => { genState.term = e.target.value; updatePreview(); });
+  bindInput('gen-input-duedate', 'input', (e) => { genState.dueDateDays = parseInt(e.target.value, 10) || 20; updatePreview(); });
+  bindInput('gen-check-mask-notices', 'change', (e) => { genState.maskNotices = e.target.checked; updatePreview(); });
+
+  bindInput('gen-input-act-charged', 'input', (e) => { genState.actFeeCharged = parseFloat(e.target.value) || 0; genState.actFeeChargedCustom = true; updatePreview(); });
+  bindInput('gen-input-act-reimbursed', 'input', (e) => { genState.actFeeReimbursed = parseFloat(e.target.value) || 0; genState.actFeeReimbursedCustom = true; updatePreview(); });
+  bindInput('gen-input-apy-charged', 'input', (e) => { genState.apyDelayCharged = parseFloat(e.target.value) || 0; genState.apyDelayChargedCustom = true; updatePreview(); });
+  bindInput('gen-input-apy-reimbursed', 'input', (e) => { genState.apyDelayReimbursed = parseFloat(e.target.value) || 0; genState.apyDelayReimbursedCustom = true; updatePreview(); });
+  bindInput('gen-input-nonreimbursed', 'input', (e) => { genState.otherNonReimbursed = parseFloat(e.target.value) || 0; updatePreview(); });
+
+  bindInput('btn-gen-print', 'click', printGeneratorSheet);
+  bindInput('btn-gen-reset', 'click', resetGenerator);
+
+  document.addEventListener('mousedown', (e) => {
+    if (!e.target.closest('.gen-combobox-wrap')) closeAllComboboxes(true);
   });
 
-  bindInput('gen-input-plan', 'input', (e) => {
-    genState.planCost = parseFloat(e.target.value) || 0;
-    updatePreview();
-  });
-
-  bindInput('gen-input-dev-retail', 'input', (e) => {
-    genState.deviceRetailMonthly = parseFloat(e.target.value) || 0;
-    updatePreview();
-  });
-
-  bindInput('gen-input-dev-credit', 'input', (e) => {
-    genState.deviceMonthlyCredit = parseFloat(e.target.value) || 0;
-    updatePreview();
-  });
-
-  bindInput('gen-input-term', 'input', (e) => {
-    genState.term = e.target.value;
-    updatePreview();
-  });
-
-  bindInput('gen-check-mask-notices', 'change', (e) => {
-    genState.maskNotices = e.target.checked;
-    updatePreview();
-  });
-
-  bindInput('gen-select-state', 'change', (e) => {
-    genState.state = e.target.value;
-    genState.taxes = STATE_TAX_DEFAULTS[genState.state] || 8.00;
-    const taxesInput = document.getElementById('gen-input-taxes');
-    if (taxesInput) taxesInput.value = genState.taxes;
-    updatePreview();
-  });
-
-  bindInput('gen-input-taxes', 'input', (e) => {
-    genState.taxes = parseFloat(e.target.value) || 0;
-    updatePreview();
-  });
-
-  bindInput('gen-input-autopay', 'input', (e) => {
-    genState.autopayMethod = e.target.value;
-    updatePreview();
-  });
-
-  bindInput('gen-input-duedate', 'input', (e) => {
-    genState.dueDateDays = parseInt(e.target.value, 10) || 20;
-    updatePreview();
-  });
-
-  bindInput('gen-check-actfee', 'change', (e) => {
-    genState.actFeeReturned = e.target.checked;
-    updatePreview();
-  });
-
-  bindInput('gen-input-nonreimbursed', 'input', (e) => {
-    genState.nonReimbursed = parseFloat(e.target.value) || 0;
-    updatePreview();
-  });
-
-  const btnPrint = document.getElementById('btn-gen-print');
-  if (btnPrint) btnPrint.addEventListener('click', printGeneratorSheet);
-
-  const btnReset = document.getElementById('btn-gen-reset');
-  if (btnReset) btnReset.addEventListener('click', resetGenerator);
-
+  bindLineContainerEvents();
+  recalcDerivedDefaults();
+  renderLinesUI();
   syncInputsFromState();
   updatePreview();
 }

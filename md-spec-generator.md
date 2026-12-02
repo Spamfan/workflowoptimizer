@@ -1,6 +1,6 @@
 # BILL GENERATOR SPECIFICATION
 ### Subsystem: `js-generator.js`
-### Document Version: `v0.1.8`
+### Document Version: `v0.1.9`
 
 ---
 
@@ -24,27 +24,21 @@
 
 ---
 
-### 3. CARRIER PROFILE MATRIX & DEFAULTS
-* Selecting a carrier pill re-applies default profile values while permitting user overrides:
-  * **AT&T (`att`):**
-    * Base Plan: `$50.00`
-    * Term: `3` (displays `3` inside `(___yr)`)
-    * Autopay: `CHECKING ACCT`
-    * First Bill Due: `20` days
-    * Section Suppression: Disabled (Reimbursement section visible)
-  * **Verizon (`vzw`):**
-    * Base Plan: `$25.00`
-    * Term: `3` (displays `3` inside `(___yr)`)
-    * Autopay: `CHECKING ACCT`
-    * First Bill Due: `14` days
-    * Section Suppression: Enabled (`#ffffff` mask active by default)
-  * **T-Mobile (`tmo`):**
-    * Display: `TMO`
-    * Base Plan: `$25.00`
-    * Term: `2` (displays `2` inside `(___yr)`)
-    * Autopay: `DEBIT`
-    * First Bill Due: `20` days
-    * Section Suppression: Enabled (`#ffffff` mask active by default)
+### 3. CARRIER PROFILE MATRIX, MULTI-LINE & AUTOPAY RULES
+* **Line Capacity:** Supports `1–6` lines (`+ Line 2` through `+ Line 6`, hidden at 6). Lines 2–6 provide a Remove button that re-indexes remaining lines (`1..N`) and recalculates mutual plan tiers and reimbursement defaults.
+* **Rate Plan Matrix & Mutual Bundling:**
+  * **AT&T (`att`):** `Value 2.0` *(default)*: 1L `$50` | 2L `$45` | 3L `$35` | 4–6L `$30`; `Extra 2.0`: `$70/$60/$50/$40`; `Premium 2.0`: `$90/$80/$65/$55`; `Custom`. Total account line count sets the tier for all non-custom AT&T lines simultaneously.
+  * **Verizon (`vzw`):** `Simplicity` *(default)*: `$25/line` (1–6 lines); `Custom`.
+  * **T-Mobile (`tmo`):** `Super Essentials Saver` *(default)*: `$25/line` (1–6 lines); `Custom`.
+  * Manually typing a plan price locks `planCustom = true` until a preset is re-selected or `Reset` is clicked.
+* **AutoPay Surcharges & Editable Sheet Labels:**
+  * Options: `Yes, Checking`, `Yes, Debit`, `No autopay` (all carriers), plus `Paying cash in person` (TMO only). Defaults: `Yes, Checking` (ATT/VZW), `Yes, Debit` (TMO).
+  * Per-line surcharges added to non-custom plans: ATT (`+$0`/`+$5`/`+$10`), VZW (`+$0`/`+$10`/`+$10`), TMO (`+$0`/`+$0`/`+$5`/`+$10`).
+  * Sheet label auto-fill (editable): `CHECKING ACCT` / `DEBIT CARD` per carrier matrix (`No autopay` keeps discount-eligible method label: `CHECKING ACCT` for ATT/VZW, `DEBIT CARD` for TMO).
+* **Global Settings:**
+  * `Financing Term (yr)`: `<select>` with `3`, `2`, `N/A` (defaults: `3` ATT/VZW, `2` TMO).
+  * `First Bill Due (days)`: defaults `20` (ATT/TMO), `14` (VZW).
+  * `White-out bill notices?`: VZW/TMO only, default `true`.
 
 ---
 
@@ -74,6 +68,16 @@
   * `ov-bill2-carrier`: `top: 46.30%; left: 53.40%; font-size: 2.00cqi; transform: translate(-50%, -50%);`
   * `ov-bill3-carrier`: `top: 46.30%; left: 70.50%; font-size: 2.00cqi; transform: translate(-50%, -50%);`
   * `ov-bill4-carrier`: `top: 46.20%; left: 89.00%; font-size: 2.00cqi; transform: translate(-50%, -50%);`
+* **Dynamic No-AutoPay / Cash Strikethrough Overlay (`#ov-autopay-strike-wrap`):**
+  * Active when `No autopay` (any carrier) or `Paying cash in person` (TMO) is selected.
+  * `.ov-autopay-strike-line1`: `top: 11.20%; left: 4.20%; width: 90.80%;` across pre-printed AutoPay line 1.
+  * `.ov-autopay-strike-line2`: `top: 14.05%; left: 4.20%; width: 38.20%;` across `[AUTOPAY LABEL] and paperless billing to email.` (stops before `"First bill is due in..."`).
+  * `.ov-autopay-callout`: `top: 6.80%; left: 67.50%;` centered above `"set up"`, rendering `"optional $N discount"` (`N = surchargePerLine * lineCount`) with an inline SVG downward arrow (`↓`).
+* **Catalog Device Picker & `localStorage` Recents:**
+  * Reads `data-stats.json` alphabetically by `name`: ATT uses `attMO !== null`; VZW uses `vzwMO !== null`; TMO filters `tmoMOADP !== null || tmoMO !== null` and strictly reads `tmoMOADP` (`null`/`0` → `0`, no fallback to `tmoMO`, ignores `tmoDP`).
+  * Searchable combobox matches `name` and `abbr` (max 10 results); empty query shows up to 3 carrier recents (`crimson_gen_recent_devices_v1`) + `None` (or first 10 alphabetical + `None`).
+  * Recent BIC memory (`crimson_gen_recent_bics_v1`) stores up to 3 `M/D`-tagged BICs per `(carrier, deviceId)` with auto-fill on catalog device select; ignores `attBIC`/`vzwBIC`/`tmoBIC` in `data-stats.json`.
+* **Sheet Aggregation Boundary:** `ov-name` and `ov-num-*` render Line 1 only; plan, net device (`N/A` if `0`), taxes, monthly total, and AT&T bill estimates render account-wide sums across Lines 1–6.
 
 ---
 
@@ -86,13 +90,18 @@
 ---
 
 ### 6. AT&T 4-BILL CALCULATION ENGINE
-* `reimbursedActual = autopayCredit ($10) + (actFeeReturned ? 35 : 0) + deviceDiscount`.
-* `reimbursedDisplay = Math.floor(reimbursedActual)`. Renders before `is reimbursed...`.
-* `nonReimbursedActual`: Defaults to `$0.00` (`N/A`). Overridable by rep.
-* `bill1Actual = Math.ceil(monthlyTotal + reimbursedActual + nonReimbursedActual)`.
-* `bill2Actual`, `bill3Actual`, `bill4Actual`: Rendered as `${monthlyTotal}⁻ˣ` (superscript `-X`).
-* `carrierBill1 = ${bill1Actual} ✓`.
-* `carrierSubsequent = Math.ceil(monthlyTotal + autopayCredit + deviceDiscount)`. Rendered inside pre-printed oval strikethrough graphics labeled "wrong".
+* **AT&T Reimbursement Inputs:**
+  * `Activation Fees` (`Charged` | `Reimbursed`): default `35 * lineCount` (override-locked on manual edit).
+  * `Autopay delay charges` (`Charged` | `Reimbursed`): default `10 * lineCount` (Checking), `5 * lineCount` (Debit), `0` (No autopay) (override-locked on manual edit).
+  * `Other Non-Reimbursed ($)`: manual input, default `0`.
+* **Multi-Line Formulas:**
+  * `lineDeviceNet = Math.max(0, deviceRetail - deviceCredit)`; `lineDeviceDiscount = Math.min(deviceRetail, Math.max(0, deviceCredit))`.
+  * `monthlyTotal = Math.ceil(totalPlan + totalDeviceNet + totalTaxes)`.
+  * `reimbursedActual = totalDeviceDiscount + actFeeReimbursed + apyDelayReimbursed`; `reimbursedDisplay = Math.floor(reimbursedActual)`.
+  * `nonReimbursedActual = Math.max(0, actFeeCharged - actFeeReimbursed) + Math.max(0, apyDelayCharged - apyDelayReimbursed) + Math.max(0, otherNonReimbursed)`.
+  * `bill1Actual = Math.ceil(monthlyTotal + reimbursedActual + nonReimbursedActual)`; `carrierBill1 = ${bill1Actual} ✓`.
+  * `bill2Actual`–`bill4Actual`: `${monthlyTotal}-X`; `carrierSubsequent = Math.ceil(monthlyTotal + totalDeviceDiscount + apyDelayReimbursed)`.
+* **`Reset` Behavior:** Restores default 1-line `att` state, clears Line 1 Name/Number and all override locks, and preserves `localStorage` recent devices and recent BICs.
 
 ---
 
@@ -108,6 +117,6 @@
 ---
 
 ### 8. INTEGRATION BOUNDARIES & CACHE BUSTING
-* **Module Ownership:** `js-generator.js` manages state calculation, input binding, and template population.
+* **Module Ownership:** `js-generator.js` manages multi-line state, catalog/BIC recents, pricing math, and sheet overlay rendering; receives `fetchCatalog` from `js-app.js` via `initGeneratorEngine({ fetchCatalog })`.
 * **Document Engine Handoff:** Dispatches print jobs directly via `window.print()`.
-* **Cache Busting:** Downstream consumers `js-app.js` and `index.html` pin version query strings (`./js-generator.js?v=0.1.5`, `styles.css?v=0.1.28`, `doc-generator-back.png?v=0.1.36`).
+* **Cache Busting:** Downstream consumers `js-app.js` and `index.html` pin version query strings (`./js-generator.js?v=0.1.6`, `styles.css?v=0.1.29`, `doc-generator-back.png?v=0.1.36`).
