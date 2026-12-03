@@ -1,6 +1,6 @@
 # WORKFLOW OPTIMIZER (WFO)
 ### Prototype Crimson
-### Living Design Document (LDD) V42
+### Living Design Document (LDD) V43
 
 ---
 
@@ -242,20 +242,20 @@ Replace with
 ### 6. BASELINE FLOOR & FILE TREE
 
 #### Version Floor
-* **App (Prototype Crimson):** `v0.1.40`  
+* **App (Prototype Crimson):** `v0.1.41`  
 * **`css-core.css`:** `v0.1.0`  
 * **`css-docs.css`:** `v0.1.0`  
 * **`css-generator.css`:** `v0.1.0`  
 * **`css-manager.css`:** `v0.1.0`  
 * **`css-print.css`:** `v0.1.0`  
 * **`css-scanner.css`:** `v0.1.0`  
-* **`index.html`:** `v0.1.40`  
-* **`js-app.js`:** `v0.1.40`  
+* **`index.html`:** `v0.1.41`  
+* **`js-app.js`:** `v0.1.41`  
 * **`js-auth.js`:** `v0.1.2`  
-* **`js-docs.js`:** `v0.1.6`  
-* **`js-generator.js`:** `v0.1.6`  
-* **`js-manager.js`:** `v0.1.3`  
-* **`js-print.js`:** `v0.1.21`  
+* **`js-docs.js`:** `v0.1.7`  
+* **`js-generator.js`:** `v0.1.7`  
+* **`js-manager.js`:** `v0.1.4`  
+* **`js-print.js`:** `v0.1.22`  
 
 #### File Tree
 * `css-core.css`
@@ -303,7 +303,7 @@ the corresponding spec from root:
 * `md-spec-auth.md` -> `js-auth.js`, `index.html`  
 * `md-spec-docs.md` -> `js-docs.js`, `css-docs.css`  
 * `md-spec-generator.md` -> `js-generator.js`, `js-docs.js`, `css-generator.css`  
-* `md-spec-manager.md` -> `js-manager.js`, `index.html`, `css-manager.css`  
+* `md-spec-manager.md` -> `js-manager.js`, `css-manager.css`  
 * `md-spec-print.md` -> `js-print.js`, `css-print.css`  
 * `md-spec-data.md` -> `data-stats.json`, `js-app.js`  
 

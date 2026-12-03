@@ -1,17 +1,17 @@
-// Prototype Crimson - js-app.js (v0.1.40)
+// Prototype Crimson - js-app.js (v0.1.41)
 // Master Router, Unified View Coordinator & Lifecycle Controller
 
 const _reg = window.__CRIMSON_VERSIONS__ || await fetch('./versions.json?t=' + Date.now()).then(r => r.ok ? r.json() : ({})).catch(() => ({}));
 const _v = (k, fb) => ((_reg.modules?.[k] || fb) + '').replace(/^v/, '');
 const [authMod, docsMod, genMod, mgrMod, printMod] = await Promise.all([
   import(`./js-auth.js?v=${_v('js-auth.js', '0.1.2')}`),
-  import(`./js-docs.js?v=${_v('js-docs.js', '0.1.6')}`),
-  import(`./js-generator.js?v=${_v('js-generator.js', '0.1.6')}`),
-  import(`./js-manager.js?v=${_v('js-manager.js', '0.1.3')}`),
-  import(`./js-print.js?v=${_v('js-print.js', '0.1.21')}`)
+  import(`./js-docs.js?v=${_v('js-docs.js', '0.1.7')}`),
+  import(`./js-generator.js?v=${_v('js-generator.js', '0.1.7')}`),
+  import(`./js-manager.js?v=${_v('js-manager.js', '0.1.4')}`),
+  import(`./js-print.js?v=${_v('js-print.js', '0.1.22')}`)
 ]);
 
-export const APP_VERSION = _reg.app || "v0.1.40";
+export const APP_VERSION = _reg.app || "v0.1.41";
 
 export function getRuntimeVersions() {
   const mods = _reg.modules || {};
@@ -31,10 +31,6 @@ export function getRuntimeVersions() {
 
 const loginView = document.getElementById('login-view');
 const dashboardView = document.getElementById('dashboard-view');
-const printView = document.getElementById('print-view');
-const docsView = document.getElementById('docs-view');
-const generatorView = document.getElementById('generator-view');
-const managerView = document.getElementById('manager-view');
 const btnLogout = document.getElementById('btn-logout');
 const btnBack = document.getElementById('btn-back');
 const btnPrintEdlps = document.getElementById('btn-print-edlps');
@@ -108,12 +104,10 @@ export function closeModal(modalEl) {
 }
 
 export function switchView(targetViewId, pushState = true) {
-  if (loginView) loginView.style.display = 'none';
-  if (dashboardView) dashboardView.style.display = 'none';
-  if (printView) printView.style.display = 'none';
-  if (docsView) docsView.style.display = 'none';
-  if (generatorView) generatorView.style.display = 'none';
-  if (managerView) managerView.style.display = 'none';
+  ['login-view', 'dashboard-view', 'print-view', 'docs-view', 'generator-view', 'manager-view'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = 'none';
+  });
 
   const targetEl = document.getElementById(targetViewId);
   if (targetEl) {

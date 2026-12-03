@@ -1,9 +1,10 @@
 # CATALOG & INSTALLMENT MANAGER SPECIFICATION
-### Target Files: `js-manager.js`, `index.html`, `css-core.css`, `css-manager.css`
+### Target Files: `js-manager.js`, `css-core.css`, `css-manager.css`
 
 ---
 
 ### 1. ACCESS & DEV GATING
+* **Self-Mounted DOM:** `initManagerEngine()` self-mounts `#manager-view`, `#mgr-add-modal`, `#mgr-settings-modal`, and `#mgr-diff-modal` into `document.body`.  
 * **Dev Gating:** Access strictly requires `crimson_dev_mode === 'true'`.  
 * **Dashboard Trigger:** Accessed via `#btn-manage-reports` in  
   Dashboard View, switching active view to `#manager-view`.  

@@ -2,6 +2,7 @@
 
 ### 1. Architectural Boundary
 * `js-docs.js` executes static reference sheet and customer hand-out printing.
+* Self-mounts `#docs-view`, warning/tutorial modals (`?v=${DOCS_VERSION}`), and `#doc-*` static print containers into `document.body` during `initDocsEngine()`.
 * Fully decoupled from `js-print.js` (EDLP shelf-tag price engine).
 
 ### 2. Document Registry Schema

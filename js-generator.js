@@ -1,8 +1,58 @@
-// Prototype Crimson - js-generator.js (v0.1.6)
+// Prototype Crimson - js-generator.js (v0.1.7)
 // Customer Quote & 2-Up Take Home Sheet Generator Engine
 
-export const GENERATOR_VERSION = "v0.1.6";
+export const GENERATOR_VERSION = "v0.1.7";
 const MAX_LINES = 6;
+
+const GEN_HEAD_HTML = `<div id="generator-view" style="display: none;">
+  <div class="gen-controls-bar">
+    <div class="gen-controls-left"><button id="btn-gen-reset" class="pill-btn btn-reset-caution" type="button" title="Reset fields to defaults">Reset</button></div>
+    <div class="gen-carrier-selector"><button type="button" class="gen-carrier-pill active" data-carrier="att">ATT</button><button type="button" class="gen-carrier-pill" data-carrier="vzw">VZW</button><button type="button" class="gen-carrier-pill" data-carrier="tmo">TMO</button></div>
+    <div class="gen-controls-right"><button id="btn-gen-print" class="pill-btn btn-primary btn-print-sheet" type="button">Print Sheet</button></div>
+  </div>
+  <div class="gen-workspace-grid"><div class="gen-form-pane">
+    <div id="gen-lines-container" class="gen-lines-container"></div>
+    <div class="gen-add-line-row"><button type="button" id="btn-gen-add-line" class="gen-add-line-btn">+ Line 2</button></div>`;
+
+const GEN_SETTINGS_HTML = `<div class="gen-form-section">
+      <h3 class="gen-section-title">Sheet Settings</h3>
+      <div class="gen-field-row"><label class="gen-label" for="gen-select-term">Financing Term (yr):</label><select id="gen-select-term" class="gen-select"><option value="3" selected>3</option><option value="2">2</option><option value="N/A">N/A</option></select></div>
+      <div class="gen-field-row"><label class="gen-label" for="gen-input-duedate">First Bill Due (days):</label><input type="number" id="gen-input-duedate" class="gen-input" value="20"></div>
+    </div>
+    <div class="gen-form-section gen-non-att-only" style="display: none;">
+      <h3 class="gen-section-title">Notices Suppression</h3>
+      <div class="gen-field-row"><label class="gen-checkbox-label"><input type="checkbox" id="gen-check-mask-notices" checked><span>White-out bill notices?</span></label></div>
+    </div>`;
+
+const GEN_REIMB_HTML = `<div class="gen-form-section gen-att-only">
+      <h3 class="gen-section-title">AT&T Reimbursement Estimates</h3>
+      <div class="gen-reimb-grid">
+        <div></div><div class="gen-reimb-col-hdr">Charged</div><div class="gen-reimb-col-hdr">Reimbursed</div>
+        <label class="gen-label" for="gen-input-act-charged">Activation Fees:</label><input type="number" step="0.01" id="gen-input-act-charged" class="gen-input" value="35"><input type="number" step="0.01" id="gen-input-act-reimbursed" class="gen-input" value="35">
+        <label class="gen-label" for="gen-input-apy-charged">Autopay delay charges:</label><input type="number" step="0.01" id="gen-input-apy-charged" class="gen-input" value="10"><input type="number" step="0.01" id="gen-input-apy-reimbursed" class="gen-input" value="10">
+      </div>
+      <div class="gen-field-row"><label class="gen-label" for="gen-input-nonreimbursed">Other Non-Reimbursed ($):</label><input type="number" step="0.01" id="gen-input-nonreimbursed" class="gen-input gen-input-sm" value="0" placeholder="0.00"></div>
+    </div></div>`;
+
+const GEN_STAGE_HTML = `<div class="gen-preview-pane"><div id="gen-paper-stage" class="gen-paper-stage">
+      <img src="doc-generator-back.png?v=${GENERATOR_VERSION}" alt="Take Home Sheet Base" class="gen-back-sheet">
+      <div id="gen-preview-mask" class="gen-carrier-mask" style="display: none;"></div>
+      <div class="gen-overlay-item ov-carrier" id="ov-carrier">AT&T</div><div class="gen-overlay-item ov-name" id="ov-name"></div>
+      <div class="gen-overlay-item ov-num-area" id="ov-num-area"></div><div class="gen-overlay-item ov-num-prefix" id="ov-num-prefix"></div><div class="gen-overlay-item ov-num-line" id="ov-num-line"></div><div class="gen-overlay-item ov-passcode" id="ov-passcode"></div>
+      <div class="gen-overlay-item ov-plan" id="ov-plan">50</div><div class="gen-overlay-item ov-device" id="ov-device">N/A</div><div class="gen-overlay-item ov-taxes" id="ov-taxes">8.00</div><div class="gen-overlay-item ov-monthly" id="ov-monthly">58</div><div class="gen-overlay-item ov-term" id="ov-term">3</div>
+      <div class="gen-overlay-item ov-autopay" id="ov-autopay">CHECKING ACCT</div><div class="gen-overlay-item ov-duedate" id="ov-duedate">20</div>
+      <div id="ov-autopay-strike-wrap" class="gen-autopay-strike-wrap" style="display: none;"><div class="ov-autopay-callout"><span id="ov-autopay-callout-text">optional $10 discount</span><svg class="ov-autopay-arrow" viewBox="0 0 16 20" fill="none" stroke="#000000" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="1" x2="8" y2="17"></line><polyline points="3 12 8 18 13 12"></polyline></svg></div><div class="ov-autopay-strike-line1"></div><div class="ov-autopay-strike-line2"></div></div>`;
+
+const GEN_ATT_OVERLAYS_HTML = `<div class="gen-overlay-item ov-reimbursed gen-att-only" id="ov-reimbursed">45</div><div class="gen-overlay-item ov-nonreimbursed gen-att-only" id="ov-nonreimbursed">N/A</div>
+      <div class="gen-overlay-item ov-bill1-actual gen-att-only" id="ov-bill1-actual">103</div><div class="gen-overlay-item ov-bill2-actual gen-att-only" id="ov-bill2-actual">58<sup>-X</sup></div><div class="gen-overlay-item ov-bill3-actual gen-att-only" id="ov-bill3-actual">58<sup>-X</sup></div><div class="gen-overlay-item ov-bill4-actual gen-att-only" id="ov-bill4-actual">58<sup>-X</sup></div>
+      <div class="gen-overlay-item ov-bill1-carrier gen-att-only" id="ov-bill1-carrier">103 ✓</div><div class="gen-overlay-item ov-bill2-carrier gen-att-only" id="ov-bill2-carrier">68</div><div class="gen-overlay-item ov-bill3-carrier gen-att-only" id="ov-bill3-carrier">68</div><div class="gen-overlay-item ov-bill4-carrier gen-att-only" id="ov-bill4-carrier">68</div>
+    </div></div></div></div>`;
+
+function mountGeneratorDOM() {
+  if (!document.getElementById('generator-view')) {
+    document.body.insertAdjacentHTML('beforeend', GEN_HEAD_HTML + GEN_SETTINGS_HTML + GEN_REIMB_HTML + GEN_STAGE_HTML + GEN_ATT_OVERLAYS_HTML);
+  }
+}
 const STORAGE_KEY_RECENT_DEVICES = 'crimson_gen_recent_devices_v1';
 const STORAGE_KEY_RECENT_BICS = 'crimson_gen_recent_bics_v1';
 
@@ -632,6 +682,7 @@ function bindLineContainerEvents() {
 }
 
 export function initGeneratorEngine({ fetchCatalog } = {}) {
+  mountGeneratorDOM();
   if (typeof fetchCatalog === 'function') catalogFetcher = fetchCatalog;
   ensureCatalogLoaded();
   const bindInput = (id, eventName, handler) => {

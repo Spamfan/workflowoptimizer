@@ -47,6 +47,8 @@
   from `data-stats.json` directly via `js-print.js` or  
   via direct session injection (`updatePrintCatalogCache()`)  
   originating from the Manager interface.  
+* **Self-Mounted DOM:** `initPrintEngine()` self-mounts `#print-view`  
+  and `#print-reset-modal` into `document.body`.  
 
 ---
 

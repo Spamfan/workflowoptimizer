@@ -1,7 +1,43 @@
-// Prototype Crimson - js-docs.js (v0.1.6)
+// Prototype Crimson - js-docs.js (v0.1.7)
 // Static Document & Guide Print Engine
 
-export const DOCS_VERSION = "v0.1.6";
+export const DOCS_VERSION = "v0.1.7";
+
+function warningModalHtml(id, bodyHtml, cancelId, showId) {
+  return `<div id="${id}" class="modal-overlay" style="display: none;"><div class="modal-card"><div class="manifest-header"><h3 class="manifest-title" style="color: var(--danger);">Unfinished Document Notice</h3></div><p style="font-size: 0.9rem; color: var(--text-sub); line-height: 1.5; margin: 12px 0 16px;">${bodyHtml}</p><div class="modal-actions" style="display: flex; gap: 8px; justify-content: flex-end;"><button id="${cancelId}" class="pill-btn btn-secondary" style="width: auto;">Cancel</button><button id="${showId}" class="pill-btn btn-logout" style="width: auto;">I Understand Risk & Want to Print</button></div></div></div>`;
+}
+
+const DOCS_TUT_HEAD_HTML = `<div id="doc-tutorial-modal" class="modal-overlay" style="display: none;"><div class="modal-card tut-modal-card">
+  <div class="tut-header"><h3 class="manifest-title">Take Home Sheet Guide</h3></div>
+  <div class="tut-body">
+    <div class="tut-tabs-row"><button type="button" class="tut-tab-btn active" data-carrier="att">AT&T</button><button type="button" class="tut-tab-btn" data-carrier="vzw">Verizon</button><button type="button" class="tut-tab-btn" data-carrier="tmo">T-Mobile</button></div>
+    <p style="font-size: 0.85rem; font-weight: 600; color: var(--text-main); margin-bottom: 8px;">Tap each carrier to see an example filled out.</p>
+    <div class="tut-img-container"><img id="tut-example-img" src="img-tut-att.png?v=${DOCS_VERSION}" alt="Example Sheet"></div>`;
+
+const DOCS_TUT_BODY_HTML = `<div class="tut-text-body">
+      <p><strong>Give this to postpaid customers before they leave. On each sheet:</strong></p>
+      <ul><li>Write customer's name, carrier name, account PIN, and phone number.</li><li>In bill estimates, round up to nearest worst-case dollar amount.</li><li>Assure customer financing indicates payoff duration, not a hard lock-in.</li><li>Cut off "important notices" at bottom for T-Mobile customers if irrelevant.</li></ul>
+      <p style="margin-top: 8px;"><strong>For AT&T / Verizon sheets:</strong></p>
+      <ul><li>Assume all bill credits will not appear until after Bill 1.</li><li>Inform customer carrier overestimates Bill 1 before promotional credits kick in.</li></ul>
+    </div>
+  </div>
+  <div class="modal-actions" style="display: flex; gap: 8px; justify-content: flex-end;"><button id="btn-tut-close" class="pill-btn btn-secondary" style="width: auto;">Close Guide</button><button id="btn-tut-print" class="pill-btn btn-primary" style="width: auto;">Print THS</button></div>
+</div></div>`;
+
+function mountDocsDOM() {
+  if (!document.getElementById('docs-view')) {
+    document.body.insertAdjacentHTML('beforeend', `<div id="docs-view" style="display: none;"><div class="header-section"><h1 class="main-title">documents & guides</h1><p class="main-subtitle">click a document below to print</p></div><div id="docs-cards-container" class="docs-grid"></div></div>`);
+  }
+  if (!document.getElementById('vzw-trade-warning-modal')) {
+    document.body.insertAdjacentHTML('beforeend', warningModalHtml('vzw-trade-warning-modal', '<strong>The Verizon trade-in guide is an unfinished document and could provide inaccurate and damaging steps or information.</strong> Using this guide is not advised until it has been rewritten with verified steps.', 'btn-vzwtrade-cancel', 'btn-vzwtrade-show'));
+  }
+  if (!document.getElementById('iphone-transfer-warning-modal')) {
+    document.body.insertAdjacentHTML('beforeend', warningModalHtml('iphone-transfer-warning-modal', '<strong>The iPhone transfer guide is an unfinished document and could provide inaccurate and damaging steps or information.</strong> Using this guide is not advised until it has been rewritten with verified steps.', 'btn-iphonetransfer-cancel', 'btn-iphonetransfer-show'));
+  }
+  if (!document.getElementById('doc-tutorial-modal')) {
+    document.body.insertAdjacentHTML('beforeend', DOCS_TUT_HEAD_HTML + DOCS_TUT_BODY_HTML);
+  }
+}
 
 const DOC_REGISTRY = [
   {
@@ -154,10 +190,14 @@ function handleDocSelection(docId) {
 
 function initDocContainers() {
   DOC_REGISTRY.forEach(doc => {
-    const container = document.getElementById(`doc-${doc.id}`);
-    if (container) {
-      container.innerHTML = `<div class="doc-page"><img src="${doc.img}?v=${DOCS_VERSION}" alt="${doc.title}" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: contain; z-index: 1;"></div>`;
+    let container = document.getElementById(`doc-${doc.id}`);
+    if (!container) {
+      container = document.createElement('div');
+      container.id = `doc-${doc.id}`;
+      container.className = 'static-doc-container';
+      document.body.appendChild(container);
     }
+    container.innerHTML = `<div class="doc-page"><img src="${doc.img}?v=${DOCS_VERSION}" alt="${doc.title}" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: contain; z-index: 1;"></div>`;
   });
 }
 
@@ -180,6 +220,7 @@ function setTutorialCarrier(carrier) {
 }
 
 export function initDocsEngine() {
+  mountDocsDOM();
   initDocContainers();
   renderDocsGrid();
 

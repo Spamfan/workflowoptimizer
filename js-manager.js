@@ -1,7 +1,63 @@
-// Prototype Crimson - js-manager.js (v0.1.3)
+// Prototype Crimson - js-manager.js (v0.1.4)
 // Catalog & Installment Manager Subsystem
 
-export const MANAGER_VERSION = "v0.1.3";
+export const MANAGER_VERSION = "v0.1.4";
+
+const MGR_CONTROLS_HTML = `<div id="manager-view" style="display: none;">
+  <div class="header-section"><h1 class="main-title">catalog & installment manager</h1><p class="main-subtitle">manage device pricing, carriers & GitHub sync</p></div>
+  <div class="mgr-controls-bar">
+    <input type="text" id="mgr-search" class="mgr-search-input" placeholder="Search devices...">
+    <div class="mgr-carrier-filters"><label class="mgr-filter-chip"><input type="checkbox" id="mgr-filter-att" checked> ATT</label><label class="mgr-filter-chip"><input type="checkbox" id="mgr-filter-vzw" checked> VZW</label><label class="mgr-filter-chip"><input type="checkbox" id="mgr-filter-tmo" checked> TMO</label></div>
+    <div class="mgr-actions-right">
+      <button id="btn-cloud-status" class="pill-btn btn-cloud-status" type="button"><svg class="svg-icon icon-synced" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/><polyline points="9 13 12 16 16 11"/></svg><span id="cloud-status-text">Synced</span></button>
+      <button id="btn-mgr-add" class="pill-btn btn-secondary" type="button">+ Device</button><button id="btn-mgr-publish" class="pill-btn btn-primary" type="button">Publish All</button>
+    </div>
+  </div>`;
+
+const MGR_TRACE_HTML = `<div id="mgr-trace-bar" class="mgr-trace-bar">
+    <div class="mgr-trace-left"><span class="mgr-trace-label">Last Commit:</span><a id="mgr-last-commit-link" class="mgr-last-commit-link" href="#" target="_blank" rel="noopener">None</a><span id="mgr-trace-time" class="mgr-trace-time"></span></div>
+    <div class="mgr-trace-right">
+      <button id="btn-mgr-diff" class="pill-btn btn-secondary mgr-btn-sm" type="button">Inspect Diff</button>
+      <button id="btn-mgr-check-deploy" class="pill-btn btn-secondary mgr-btn-sm" type="button"><svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><span>Verify Live Deploy</span></button>
+      <span id="mgr-deploy-status" class="mgr-deploy-badge" style="display: none;"></span>
+    </div>
+  </div>`;
+
+const MGR_TABLE_HTML = `<div class="mgr-table-wrapper"><table id="mgr-table" class="mgr-table"><thead><tr>
+    <th class="col-dev-sticky">Device</th><th class="group-att">ATT $/mo</th><th class="group-att">ATT Tot</th>
+    <th class="group-vzw">VZW $/mo</th><th class="group-vzw">VZW Tot</th>
+    <th class="group-tmo">TMO Red</th><th class="group-tmo">TMO DP</th><th class="group-tmo">TMO Mo</th><th class="group-tmo">TMO Tot</th>
+    <th>BICs</th><th style="width: 70px;">Actions</th>
+  </tr></thead><tbody id="mgr-tbody"></tbody></table></div></div>`;
+
+const MGR_MODALS_HTML = `<div id="mgr-add-modal" class="modal-overlay" style="display: none;"><div class="modal-card">
+  <div class="manifest-header"><h3 class="manifest-title">Add New Device</h3></div>
+  <div class="mgr-form-group"><label>Device Name (e.g. Galaxy S26)</label><input type="text" id="new-dev-name" class="gen-input"></div>
+  <div class="mgr-form-group"><label>Tag Abbr (e.g. S26)</label><input type="text" id="new-dev-abbr" class="gen-input"></div>
+  <div class="modal-actions" style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;"><button id="btn-close-add-dev" class="pill-btn btn-secondary" type="button">Cancel</button><button id="btn-confirm-add-dev" class="pill-btn btn-primary" type="button">Add</button></div>
+</div></div>
+<div id="mgr-settings-modal" class="modal-overlay" style="display: none;"><div class="modal-card">
+  <div class="manifest-header"><h3 class="manifest-title">Cloud Settings</h3></div>
+  <div class="mgr-form-group"><label>GitHub User</label><input type="text" id="gh-user" class="gen-input"></div>
+  <div class="mgr-form-group"><label>Repository</label><input type="text" id="gh-repo" class="gen-input"></div>
+  <div class="mgr-form-group"><label>Branch</label><input type="text" id="gh-branch" class="gen-input" value="main"></div>
+  <div class="mgr-form-group"><label>File Path</label><input type="text" id="gh-path" class="gen-input" value="data-stats.json"></div>
+  <div class="mgr-form-group"><label>PAT (Token)</label><input type="password" id="gh-token" class="gen-input" placeholder="ghp_..."></div>
+  <div class="modal-actions" style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;"><button id="btn-close-gh" class="pill-btn btn-secondary" type="button">Cancel</button><button id="btn-save-gh" class="pill-btn btn-primary" type="button">Save</button></div>
+</div></div>`;
+
+const MGR_DIFF_MODAL_HTML = `<div id="mgr-diff-modal" class="modal-overlay" style="display: none;"><div class="modal-card mgr-diff-card">
+  <div class="manifest-header"><h3 class="manifest-title">Staged Changes Diff</h3></div>
+  <p class="mgr-diff-subtitle">Comparing pending memory changes with base catalog:</p>
+  <div id="mgr-diff-container" class="mgr-diff-container"><pre id="mgr-diff-pre" class="mgr-diff-pre"></pre></div>
+  <div class="modal-actions"><button id="btn-close-diff" class="pill-btn btn-primary" type="button">Close</button></div>
+</div></div>`;
+
+function mountManagerDOM() {
+  if (!document.getElementById('manager-view')) document.body.insertAdjacentHTML('beforeend', MGR_CONTROLS_HTML + MGR_TRACE_HTML + MGR_TABLE_HTML);
+  if (!document.getElementById('mgr-add-modal')) document.body.insertAdjacentHTML('beforeend', MGR_MODALS_HTML);
+  if (!document.getElementById('mgr-diff-modal')) document.body.insertAdjacentHTML('beforeend', MGR_DIFF_MODAL_HTML);
+}
 
 let _fetchCatalog = async () => (await fetch('./data-stats.json?t=' + Date.now())).json();
 let _setCachedCatalog = () => {};
@@ -482,6 +538,7 @@ function showDiffModal() {
 }
 
 export function initManagerEngine({ fetchCatalog, setCachedCatalog, updatePrintCatalogCache } = {}) {
+  mountManagerDOM();
   if (typeof fetchCatalog === 'function') _fetchCatalog = fetchCatalog;
   if (typeof setCachedCatalog === 'function') _setCachedCatalog = setCachedCatalog;
   if (typeof updatePrintCatalogCache === 'function') _updatePrintCatalogCache = updatePrintCatalogCache;

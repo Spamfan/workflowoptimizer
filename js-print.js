@@ -1,7 +1,41 @@
-// Prototype Crimson - js-print.js (v0.1.21)
+// Prototype Crimson - js-print.js (v0.1.22)
 // Print Likely EDLP Price Engine
 
-export const PRINT_VERSION = "v0.1.21";
+export const PRINT_VERSION = "v0.1.22";
+
+const PRINT_TOP_HTML = `<div id="print-view" style="display: none;">
+  <div class="print-controls-bar">
+    <div class="print-controls-left">
+      <button id="btn-print-reset" class="pill-btn btn-reset-caution" title="Reset list to defaults"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg><span>Reset all</span></button>
+      <button id="btn-print-undo" class="pill-btn btn-secondary btn-history-ctrl" title="Undo (Ctrl+Z)" disabled>↶ Undo <span class="hotkey-hint">(Ctrl+Z)</span></button>
+      <button id="btn-print-redo" class="pill-btn btn-secondary btn-history-ctrl" title="Redo (Ctrl+Y)" disabled>↷ Redo <span class="hotkey-hint">(Ctrl+Y)</span></button>
+    </div>
+    <div style="flex: 1;"></div>
+    <div class="print-controls-right"><button id="btn-toggle-other-devices" class="pill-btn btn-secondary">Show other devices</button><button id="btn-print-sheet" class="pill-btn btn-primary btn-print-sheet">Print Sheet</button></div>
+  </div>
+  <div class="print-instruction-hint-external">Left click an entry to change its highlight level, remove it from the list with right-click.</div>
+  <div class="print-paper-viewport"><div id="print-preview-sheet" class="print-preview-sheet"></div></div>`;
+
+const PRINT_DRAWER_HTML = `<div id="other-devices-drawer" class="other-devices-drawer collapsed">
+    <div id="drawer-tab-btn" class="drawer-tab-btn" title="Toggle hidden devices"><div class="drawer-tab-left"><span class="drawer-chevron">▲</span><span class="drawer-tab-title">Other devices</span></div><span id="drawer-hidden-count" class="drawer-count-badge">0</span></div>
+    <div id="drawer-content" class="drawer-content">
+      <div class="drawer-header-text"><h4 class="drawer-main-title">Here's the items not on your store's list right now.</h4><p class="drawer-sub-title">Just click one to put it back on the list.</p></div>
+      <div id="drawer-carriers-container" class="drawer-carriers-container"></div>
+    </div>
+  </div>
+  <div id="print-toast-container" class="print-toast-container"></div>
+</div>`;
+
+const PRINT_RESET_MODAL_HTML = `<div id="print-reset-modal" class="modal-overlay" style="display: none;"><div class="modal-card">
+  <div class="manifest-header"><h3 class="manifest-title">Reset report to defaults?</h3></div>
+  <p style="font-size: 0.9rem; color: var(--text-sub); line-height: 1.5; margin: 12px 0 16px;">Are you sure? This will reset your store's EDLP report to show default entries, rid comments and highlights.</p>
+  <div class="modal-actions" style="display: flex; gap: 8px; justify-content: flex-end;"><button id="btn-reset-cancel" class="pill-btn btn-secondary" style="width: auto;">Cancel</button><button id="btn-reset-confirm" class="pill-btn btn-logout" style="width: auto;">Yes, Reset</button></div>
+</div></div>`;
+
+function mountPrintDOM() {
+  if (!document.getElementById('print-view')) document.body.insertAdjacentHTML('beforeend', PRINT_TOP_HTML + PRINT_DRAWER_HTML);
+  if (!document.getElementById('print-reset-modal')) document.body.insertAdjacentHTML('beforeend', PRINT_RESET_MODAL_HTML);
+}
 
 let sessionCatalogCache = null;
 
@@ -214,6 +248,7 @@ window.addEventListener('keydown', (e) => {
 
 // View Initializer
 export function initPrintEngine() {
+  mountPrintDOM();
   const btnPrintReset = document.getElementById('btn-print-reset');
   const btnPrintSheet = document.getElementById('btn-print-sheet');
   const btnPrintUndo = document.getElementById('btn-print-undo');

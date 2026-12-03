@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en" data-version="v0.1.40">
+<html lang="en" data-version="v0.1.41">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="version" content="v0.1.40">
+  <meta name="version" content="v0.1.41">
   <title>Workflow Optimizer</title>
   <style id="boot-anti-fouc">body { opacity: 0; }</style>
   <script>window.__CRIMSON_VERSIONS_PROMISE__ = fetch('./versions.json?t=' + Date.now()).then(r => r.ok ? r.json() : null).catch(() => null);</script>
@@ -15,7 +15,7 @@
   <div id="top-left-controls">
     <button id="btn-back" class="pill-btn btn-back" data-action="nav-back" style="display: none;">← BACK</button>
     <button id="btn-logout" class="pill-btn btn-logout" data-action="logout" style="display: none;">LOG OUT</button>
-    <div id="version-text" class="version-badge" data-action="open-modal" data-modal-target="manifest-modal" title="Tap to inspect module versions">Crimson v0.1.40 <span class="badge-chevron">▾</span></div>
+    <div id="version-text" class="version-badge" data-action="open-modal" data-modal-target="manifest-modal" title="Tap to inspect module versions">Crimson v0.1.41 <span class="badge-chevron">▾</span></div>
   </div>
 
   <div id="top-right-hub">
@@ -118,135 +118,6 @@
     </div>
   </div>
 
-  <!-- DOCUMENTS VIEW -->
-  <div id="docs-view" style="display: none;">
-    <div class="header-section">
-      <h1 class="main-title">documents & guides</h1>
-      <p class="main-subtitle">click a document below to print</p>
-    </div>
-    <div id="docs-cards-container" class="docs-grid"></div>
-  </div>
-
-  <!-- GENERATOR VIEW -->
-  <div id="generator-view" style="display: none;">
-    <div class="gen-controls-bar">
-      <div class="gen-controls-left">
-        <button id="btn-gen-reset" class="pill-btn btn-reset-caution" type="button" title="Reset fields to defaults">Reset</button>
-      </div>
-      <div class="gen-carrier-selector">
-        <button type="button" class="gen-carrier-pill active" data-carrier="att">ATT</button>
-        <button type="button" class="gen-carrier-pill" data-carrier="vzw">VZW</button>
-        <button type="button" class="gen-carrier-pill" data-carrier="tmo">TMO</button>
-      </div>
-      <div class="gen-controls-right">
-        <button id="btn-gen-print" class="pill-btn btn-primary btn-print-sheet" type="button">Print Sheet</button>
-      </div>
-    </div>
-
-    <div class="gen-workspace-grid">
-      <!-- Input Panel -->
-      <div class="gen-form-pane">
-        <div id="gen-lines-container" class="gen-lines-container"></div>
-        <div class="gen-add-line-row">
-          <button type="button" id="btn-gen-add-line" class="gen-add-line-btn">+ Line 2</button>
-        </div>
-
-        <div class="gen-form-section">
-          <h3 class="gen-section-title">Sheet Settings</h3>
-          <div class="gen-field-row">
-            <label class="gen-label" for="gen-select-term">Financing Term (yr):</label>
-            <select id="gen-select-term" class="gen-select">
-              <option value="3" selected>3</option>
-              <option value="2">2</option>
-              <option value="N/A">N/A</option>
-            </select>
-          </div>
-          <div class="gen-field-row">
-            <label class="gen-label" for="gen-input-duedate">First Bill Due (days):</label>
-            <input type="number" id="gen-input-duedate" class="gen-input" value="20">
-          </div>
-        </div>
-
-        <div class="gen-form-section gen-non-att-only" style="display: none;">
-          <h3 class="gen-section-title">Notices Suppression</h3>
-          <div class="gen-field-row">
-            <label class="gen-checkbox-label">
-              <input type="checkbox" id="gen-check-mask-notices" checked>
-              <span>White-out bill notices?</span>
-            </label>
-          </div>
-        </div>
-
-        <div class="gen-form-section gen-att-only">
-          <h3 class="gen-section-title">AT&T Reimbursement Estimates</h3>
-          <div class="gen-reimb-grid">
-            <div></div>
-            <div class="gen-reimb-col-hdr">Charged</div>
-            <div class="gen-reimb-col-hdr">Reimbursed</div>
-            <label class="gen-label" for="gen-input-act-charged">Activation Fees:</label>
-            <input type="number" step="0.01" id="gen-input-act-charged" class="gen-input" value="35">
-            <input type="number" step="0.01" id="gen-input-act-reimbursed" class="gen-input" value="35">
-            <label class="gen-label" for="gen-input-apy-charged">Autopay delay charges:</label>
-            <input type="number" step="0.01" id="gen-input-apy-charged" class="gen-input" value="10">
-            <input type="number" step="0.01" id="gen-input-apy-reimbursed" class="gen-input" value="10">
-          </div>
-          <div class="gen-field-row">
-            <label class="gen-label" for="gen-input-nonreimbursed">Other Non-Reimbursed ($):</label>
-            <input type="number" step="0.01" id="gen-input-nonreimbursed" class="gen-input gen-input-sm" value="0" placeholder="0.00">
-          </div>
-        </div>
-      </div>
-
-      <!-- Live WYSIWYG Preview Stage -->
-      <div class="gen-preview-pane">
-        <div id="gen-paper-stage" class="gen-paper-stage">
-          <img src="doc-generator-back.png?v=0.1.36" alt="Take Home Sheet Base" class="gen-back-sheet">
-
-          <!-- Layer 2: White Masking Box (VZW / TMO only) -->
-          <div id="gen-preview-mask" class="gen-carrier-mask" style="display: none;"></div>
-
-          <!-- Layer 3: Coordinate Overlays (Top Half) -->
-          <div class="gen-overlay-item ov-carrier" id="ov-carrier">AT&T</div>
-          <div class="gen-overlay-item ov-name" id="ov-name"></div>
-          <div class="gen-overlay-item ov-num-area" id="ov-num-area"></div>
-          <div class="gen-overlay-item ov-num-prefix" id="ov-num-prefix"></div>
-          <div class="gen-overlay-item ov-num-line" id="ov-num-line"></div>
-          <div class="gen-overlay-item ov-passcode" id="ov-passcode"></div>
-
-          <div class="gen-overlay-item ov-plan" id="ov-plan">50</div>
-          <div class="gen-overlay-item ov-device" id="ov-device">N/A</div>
-          <div class="gen-overlay-item ov-taxes" id="ov-taxes">8.00</div>
-          <div class="gen-overlay-item ov-monthly" id="ov-monthly">58</div>
-          <div class="gen-overlay-item ov-term" id="ov-term">3</div>
-
-          <div class="gen-overlay-item ov-autopay" id="ov-autopay">CHECKING ACCT</div>
-          <div class="gen-overlay-item ov-duedate" id="ov-duedate">20</div>
-
-          <div id="ov-autopay-strike-wrap" class="gen-autopay-strike-wrap" style="display: none;">
-            <div class="ov-autopay-callout">
-              <span id="ov-autopay-callout-text">optional $10 discount</span>
-              <svg class="ov-autopay-arrow" viewBox="0 0 16 20" fill="none" stroke="#000000" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="1" x2="8" y2="17"></line><polyline points="3 12 8 18 13 12"></polyline></svg>
-            </div>
-            <div class="ov-autopay-strike-line1"></div>
-            <div class="ov-autopay-strike-line2"></div>
-          </div>
-
-          <!-- ATT Specific Coordinate Overlays -->
-          <div class="gen-overlay-item ov-reimbursed gen-att-only" id="ov-reimbursed">45</div>
-          <div class="gen-overlay-item ov-nonreimbursed gen-att-only" id="ov-nonreimbursed">N/A</div>
-          <div class="gen-overlay-item ov-bill1-actual gen-att-only" id="ov-bill1-actual">103</div>
-          <div class="gen-overlay-item ov-bill2-actual gen-att-only" id="ov-bill2-actual">58<sup>-X</sup></div>
-          <div class="gen-overlay-item ov-bill3-actual gen-att-only" id="ov-bill3-actual">58<sup>-X</sup></div>
-          <div class="gen-overlay-item ov-bill4-actual gen-att-only" id="ov-bill4-actual">58<sup>-X</sup></div>
-          <div class="gen-overlay-item ov-bill1-carrier gen-att-only" id="ov-bill1-carrier">103 ✓</div>
-          <div class="gen-overlay-item ov-bill2-carrier gen-att-only" id="ov-bill2-carrier">68</div>
-          <div class="gen-overlay-item ov-bill3-carrier gen-att-only" id="ov-bill3-carrier">68</div>
-          <div class="gen-overlay-item ov-bill4-carrier gen-att-only" id="ov-bill4-carrier">68</div>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <!-- SCANNER VIEW -->
   <div id="scanner-view" style="display: none;">
     <div id="scanner-instruction-banner" class="scanner-instruction-banner">
@@ -343,111 +214,6 @@
     </div>
   </div>
 
-  <!-- PRINT VIEW -->
-  <div id="print-view" style="display: none;">
-    <div class="print-controls-bar">
-      <div class="print-controls-left">
-        <button id="btn-print-reset" class="pill-btn btn-reset-caution" title="Reset list to defaults">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
-          </svg>
-          <span>Reset all</span>
-        </button>
-        <button id="btn-print-undo" class="pill-btn btn-secondary btn-history-ctrl" title="Undo (Ctrl+Z)" disabled>↶ Undo <span class="hotkey-hint">(Ctrl+Z)</span></button>
-        <button id="btn-print-redo" class="pill-btn btn-secondary btn-history-ctrl" title="Redo (Ctrl+Y)" disabled>↷ Redo <span class="hotkey-hint">(Ctrl+Y)</span></button>
-      </div>
-      <div style="flex: 1;"></div>
-      <div class="print-controls-right">
-        <button id="btn-toggle-other-devices" class="pill-btn btn-secondary">Show other devices</button>
-        <button id="btn-print-sheet" class="pill-btn btn-primary btn-print-sheet">Print Sheet</button>
-      </div>
-    </div>
-    <div class="print-instruction-hint-external">Left click an entry to change its highlight level, remove it from the list with right-click.</div>
-    <div class="print-paper-viewport">
-      <div id="print-preview-sheet" class="print-preview-sheet"></div>
-    </div>
-
-    <!-- Sticky Bottom-Right Other Devices Drawer -->
-    <div id="other-devices-drawer" class="other-devices-drawer collapsed">
-      <div id="drawer-tab-btn" class="drawer-tab-btn" title="Toggle hidden devices">
-        <div class="drawer-tab-left">
-          <span class="drawer-chevron">▲</span>
-          <span class="drawer-tab-title">Other devices</span>
-        </div>
-        <span id="drawer-hidden-count" class="drawer-count-badge">0</span>
-      </div>
-      <div id="drawer-content" class="drawer-content">
-        <div class="drawer-header-text">
-          <h4 class="drawer-main-title">Here's the items not on your store's list right now.</h4>
-          <p class="drawer-sub-title">Just click one to put it back on the list.</p>
-        </div>
-        <div id="drawer-carriers-container" class="drawer-carriers-container"></div>
-      </div>
-    </div>
-
-    <!-- Toast Notification Stack -->
-    <div id="print-toast-container" class="print-toast-container"></div>
-  </div>
-
-  <!-- MANAGER VIEW -->
-  <div id="manager-view" style="display: none;">
-    <div class="header-section">
-      <h1 class="main-title">catalog & installment manager</h1>
-      <p class="main-subtitle">manage device pricing, carriers & GitHub sync</p>
-    </div>
-    <div class="mgr-controls-bar">
-      <input type="text" id="mgr-search" class="mgr-search-input" placeholder="Search devices...">
-      <div class="mgr-carrier-filters">
-        <label class="mgr-filter-chip"><input type="checkbox" id="mgr-filter-att" checked> ATT</label>
-        <label class="mgr-filter-chip"><input type="checkbox" id="mgr-filter-vzw" checked> VZW</label>
-        <label class="mgr-filter-chip"><input type="checkbox" id="mgr-filter-tmo" checked> TMO</label>
-      </div>
-      <div class="mgr-actions-right">
-        <button id="btn-cloud-status" class="pill-btn btn-cloud-status" type="button">
-          <svg class="svg-icon icon-synced" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/><polyline points="9 13 12 16 16 11"/></svg>
-          <span id="cloud-status-text">Synced</span>
-        </button>
-        <button id="btn-mgr-add" class="pill-btn btn-secondary" type="button">+ Device</button>
-        <button id="btn-mgr-publish" class="pill-btn btn-primary" type="button">Publish All</button>
-      </div>
-    </div>
-    <div id="mgr-trace-bar" class="mgr-trace-bar">
-      <div class="mgr-trace-left">
-        <span class="mgr-trace-label">Last Commit:</span>
-        <a id="mgr-last-commit-link" class="mgr-last-commit-link" href="#" target="_blank" rel="noopener">None</a>
-        <span id="mgr-trace-time" class="mgr-trace-time"></span>
-      </div>
-      <div class="mgr-trace-right">
-        <button id="btn-mgr-diff" class="pill-btn btn-secondary mgr-btn-sm" type="button">Inspect Diff</button>
-        <button id="btn-mgr-check-deploy" class="pill-btn btn-secondary mgr-btn-sm" type="button">
-          <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-          <span>Verify Live Deploy</span>
-        </button>
-        <span id="mgr-deploy-status" class="mgr-deploy-badge" style="display: none;"></span>
-      </div>
-    </div>
-    <div class="mgr-table-wrapper">
-      <table id="mgr-table" class="mgr-table">
-        <thead>
-          <tr>
-            <th class="col-dev-sticky">Device</th>
-            <th class="group-att">ATT $/mo</th>
-            <th class="group-att">ATT Tot</th>
-            <th class="group-vzw">VZW $/mo</th>
-            <th class="group-vzw">VZW Tot</th>
-            <th class="group-tmo">TMO Red</th>
-            <th class="group-tmo">TMO DP</th>
-            <th class="group-tmo">TMO Mo</th>
-            <th class="group-tmo">TMO Tot</th>
-            <th>BICs</th>
-            <th style="width: 70px;">Actions</th>
-          </tr>
-        </thead>
-        <tbody id="mgr-tbody"></tbody>
-      </table>
-    </div>
-  </div>
-
   <!-- LIGHTBOX MODAL -->
   <div id="lightbox-modal" class="modal-overlay" style="display: none;">
     <div class="lightbox-card">
@@ -455,29 +221,6 @@
       <div class="modal-actions" style="margin-top: 10px;">
         <button id="btn-lightbox-close" class="pill-btn btn-primary" style="width: auto;">Close</button>
       </div>
-    </div>
-  </div>
-
-  <!-- ADD DEVICE MODAL -->
-  <div id="mgr-add-modal" class="modal-overlay" style="display: none;">
-    <div class="modal-card">
-      <div class="manifest-header"><h3 class="manifest-title">Add New Device</h3></div>
-      <div class="mgr-form-group"><label>Device Name (e.g. Galaxy S26)</label><input type="text" id="new-dev-name" class="gen-input"></div>
-      <div class="mgr-form-group"><label>Tag Abbr (e.g. S26)</label><input type="text" id="new-dev-abbr" class="gen-input"></div>
-      <div class="modal-actions" style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;"><button id="btn-close-add-dev" class="pill-btn btn-secondary" type="button">Cancel</button><button id="btn-confirm-add-dev" class="pill-btn btn-primary" type="button">Add</button></div>
-    </div>
-  </div>
-
-  <!-- CLOUD SETTINGS MODAL -->
-  <div id="mgr-settings-modal" class="modal-overlay" style="display: none;">
-    <div class="modal-card">
-      <div class="manifest-header"><h3 class="manifest-title">Cloud Settings</h3></div>
-      <div class="mgr-form-group"><label>GitHub User</label><input type="text" id="gh-user" class="gen-input"></div>
-      <div class="mgr-form-group"><label>Repository</label><input type="text" id="gh-repo" class="gen-input"></div>
-      <div class="mgr-form-group"><label>Branch</label><input type="text" id="gh-branch" class="gen-input" value="main"></div>
-      <div class="mgr-form-group"><label>File Path</label><input type="text" id="gh-path" class="gen-input" value="data-stats.json"></div>
-      <div class="mgr-form-group"><label>PAT (Token)</label><input type="password" id="gh-token" class="gen-input" placeholder="ghp_..."></div>
-      <div class="modal-actions" style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;"><button id="btn-close-gh" class="pill-btn btn-secondary" type="button">Cancel</button><button id="btn-save-gh" class="pill-btn btn-primary" type="button">Save</button></div>
     </div>
   </div>
 
@@ -529,119 +272,8 @@
     </div>
   </div>
 
-  <!-- PRINT RESET CONFIRMATION MODAL -->
-  <div id="print-reset-modal" class="modal-overlay" style="display: none;">
-    <div class="modal-card">
-      <div class="manifest-header">
-        <h3 class="manifest-title">Reset report to defaults?</h3>
-      </div>
-      <p style="font-size: 0.9rem; color: var(--text-sub); line-height: 1.5; margin: 12px 0 16px;">
-        Are you sure? This will reset your store's EDLP report to show default entries, rid comments and highlights.
-      </p>
-      <div class="modal-actions" style="display: flex; gap: 8px; justify-content: flex-end;">
-        <button id="btn-reset-cancel" class="pill-btn btn-secondary" style="width: auto;">Cancel</button>
-        <button id="btn-reset-confirm" class="pill-btn btn-logout" style="width: auto;">Yes, Reset</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- VZW TRADE WARNING MODAL -->
-  <div id="vzw-trade-warning-modal" class="modal-overlay" style="display: none;">
-    <div class="modal-card">
-      <div class="manifest-header">
-        <h3 class="manifest-title" style="color: var(--danger);">Unfinished Document Notice</h3>
-      </div>
-      <p style="font-size: 0.9rem; color: var(--text-sub); line-height: 1.5; margin: 12px 0 16px;">
-        <strong>The Verizon trade-in guide is an unfinished document and could provide inaccurate and damaging steps or information.</strong> Using this guide is not advised until it has been rewritten with verified steps.
-      </p>
-      <div class="modal-actions" style="display: flex; gap: 8px; justify-content: flex-end;">
-        <button id="btn-vzwtrade-cancel" class="pill-btn btn-secondary" style="width: auto;">Cancel</button>
-        <button id="btn-vzwtrade-show" class="pill-btn btn-logout" style="width: auto;">I Understand Risk & Want to Print</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- IPHONE TRANSFER WARNING MODAL -->
-  <div id="iphone-transfer-warning-modal" class="modal-overlay" style="display: none;">
-    <div class="modal-card">
-      <div class="manifest-header">
-        <h3 class="manifest-title" style="color: var(--danger);">Unfinished Document Notice</h3>
-      </div>
-      <p style="font-size: 0.9rem; color: var(--text-sub); line-height: 1.5; margin: 12px 0 16px;">
-        <strong>The iPhone transfer guide is an unfinished document and could provide inaccurate and damaging steps or information.</strong> Using this guide is not advised until it has been rewritten with verified steps.
-      </p>
-      <div class="modal-actions" style="display: flex; gap: 8px; justify-content: flex-end;">
-        <button id="btn-iphonetransfer-cancel" class="pill-btn btn-secondary" style="width: auto;">Cancel</button>
-        <button id="btn-iphonetransfer-show" class="pill-btn btn-logout" style="width: auto;">I Understand Risk & Want to Print</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- THS TUTORIAL MODAL -->
-  <div id="doc-tutorial-modal" class="modal-overlay" style="display: none;">
-    <div class="modal-card tut-modal-card">
-      <div class="tut-header">
-        <h3 class="manifest-title">Take Home Sheet Guide</h3>
-      </div>
-      <div class="tut-body">
-        <div class="tut-tabs-row">
-          <button type="button" class="tut-tab-btn active" data-carrier="att">AT&T</button>
-          <button type="button" class="tut-tab-btn" data-carrier="vzw">Verizon</button>
-          <button type="button" class="tut-tab-btn" data-carrier="tmo">T-Mobile</button>
-        </div>
-        <p style="font-size: 0.85rem; font-weight: 600; color: var(--text-main); margin-bottom: 8px;">Tap each carrier to see an example filled out.</p>
-        <div class="tut-img-container">
-          <img id="tut-example-img" src="img-tut-att.png?v=0.1.6" alt="Example Sheet">
-        </div>
-        <div class="tut-text-body">
-          <p><strong>Give this to postpaid customers before they leave. On each sheet:</strong></p>
-          <ul>
-            <li>Write customer's name, carrier name, account PIN, and phone number.</li>
-            <li>In bill estimates, round up to nearest worst-case dollar amount.</li>
-            <li>Assure customer financing indicates payoff duration, not a hard lock-in.</li>
-            <li>Cut off "important notices" at bottom for T-Mobile customers if irrelevant.</li>
-          </ul>
-          <p style="margin-top: 8px;"><strong>For AT&T / Verizon sheets:</strong></p>
-          <ul>
-            <li>Assume all bill credits will not appear until after Bill 1.</li>
-            <li>Inform customer carrier overestimates Bill 1 before promotional credits kick in.</li>
-          </ul>
-        </div>
-      </div>
-      <div class="modal-actions" style="display: flex; gap: 8px; justify-content: flex-end;">
-        <button id="btn-tut-close" class="pill-btn btn-secondary" style="width: auto;">Close Guide</button>
-        <button id="btn-tut-print" class="pill-btn btn-primary" style="width: auto;">Print THS</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- MANAGER DIFF MODAL -->
-  <div id="mgr-diff-modal" class="modal-overlay" style="display: none;">
-    <div class="modal-card mgr-diff-card">
-      <div class="manifest-header">
-        <h3 class="manifest-title">Staged Changes Diff</h3>
-      </div>
-      <p class="mgr-diff-subtitle">Comparing pending memory changes with base catalog:</p>
-      <div id="mgr-diff-container" class="mgr-diff-container">
-        <pre id="mgr-diff-pre" class="mgr-diff-pre"></pre>
-      </div>
-      <div class="modal-actions">
-        <button id="btn-close-diff" class="pill-btn btn-primary" type="button">Close</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- STATIC PRINT CONTAINERS -->
-  <div id="doc-takehome" class="static-doc-container"></div>
-  <div id="doc-intake" class="static-doc-container"></div>
-  <div id="doc-prepaidintake" class="static-doc-container"></div>
-  <div id="doc-warpcalls" class="static-doc-container"></div>
-  <div id="doc-vzwtrade" class="static-doc-container"></div>
-  <div id="doc-iphonetransfer" class="static-doc-container"></div>
-  <div id="doc-scrappaper" class="static-doc-container"></div>
-
   <script type="module">
-    const fb = { app: 'v0.1.40', modules: { 'css-core.css': 'v0.1.0', 'css-docs.css': 'v0.1.0', 'css-generator.css': 'v0.1.0', 'css-manager.css': 'v0.1.0', 'css-print.css': 'v0.1.0', 'css-scanner.css': 'v0.1.0', 'index.html': 'v0.1.40', 'js-app.js': 'v0.1.40', 'js-auth.js': 'v0.1.2', 'js-docs.js': 'v0.1.6', 'js-generator.js': 'v0.1.6', 'js-manager.js': 'v0.1.3', 'js-print.js': 'v0.1.21' } };
+    const fb = { app: 'v0.1.41', modules: { 'css-core.css': 'v0.1.0', 'css-docs.css': 'v0.1.0', 'css-generator.css': 'v0.1.0', 'css-manager.css': 'v0.1.0', 'css-print.css': 'v0.1.0', 'css-scanner.css': 'v0.1.0', 'index.html': 'v0.1.41', 'js-app.js': 'v0.1.41', 'js-auth.js': 'v0.1.2', 'js-docs.js': 'v0.1.7', 'js-generator.js': 'v0.1.7', 'js-manager.js': 'v0.1.4', 'js-print.js': 'v0.1.22' } };
     const show = () => document.getElementById('boot-anti-fouc')?.remove();
     const reg = (await window.__CRIMSON_VERSIONS_PROMISE__) || fb;
     window.__CRIMSON_VERSIONS__ = reg;
