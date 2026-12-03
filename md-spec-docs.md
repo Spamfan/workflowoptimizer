@@ -26,4 +26,4 @@
 ### 5. Static Asset Cache Busting
 * All document sheets and tutorial illustrations dynamically bind a version query parameter (`?v=${DOCS_VERSION}`) on image URLs during DOM generation.
 * Whenever a static document asset is updated or replaced under an existing filename, `DOCS_VERSION` in `js-docs.js` must be bumped by one patch version.
-* Under the Downstream Ripple Mandate, bumping `js-docs.js` requires updating the query string import in `js-app.js` and bumping `js-app.js` and `index.html`.
+* Under the Central Registry Mandate, bumping `js-docs.js` requires updating `js-docs.js` in `versions.json` (no changes to `js-app.js` or `index.html` required).

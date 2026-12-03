@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="en" data-version="v0.1.38">
+<html lang="en" data-version="v0.1.39">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="version" content="v0.1.38">
+  <meta name="version" content="v0.1.39">
   <title>Workflow Optimizer</title>
-  <link rel="stylesheet" href="styles.css?v=0.1.29">
+  <style id="boot-anti-fouc">body { opacity: 0; }</style>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 </head>
 <body>
@@ -14,7 +14,7 @@
   <div id="top-left-controls">
     <button id="btn-back" class="pill-btn btn-back" data-action="nav-back" style="display: none;">← BACK</button>
     <button id="btn-logout" class="pill-btn btn-logout" data-action="logout" style="display: none;">LOG OUT</button>
-    <div id="version-text" class="version-badge" data-action="open-modal" data-modal-target="manifest-modal" title="Tap to inspect module versions">Crimson v0.1.38 <span class="badge-chevron">▾</span></div>
+    <div id="version-text" class="version-badge" data-action="open-modal" data-modal-target="manifest-modal" title="Tap to inspect module versions">Crimson v0.1.39 <span class="badge-chevron">▾</span></div>
   </div>
 
   <div id="top-right-hub">
@@ -639,6 +639,16 @@
   <div id="doc-iphonetransfer" class="static-doc-container"></div>
   <div id="doc-scrappaper" class="static-doc-container"></div>
 
-  <script type="module" src="js-app.js?v=0.1.38"></script>
+  <script type="module">
+    const fb = { app: 'v0.1.39', modules: { 'index.html': 'v0.1.39', 'js-app.js': 'v0.1.39', 'js-auth.js': 'v0.1.2', 'js-docs.js': 'v0.1.6', 'js-generator.js': 'v0.1.6', 'js-manager.js': 'v0.1.3', 'js-print.js': 'v0.1.20', 'styles.css': 'v0.1.29' } };
+    const show = () => document.getElementById('boot-anti-fouc')?.remove();
+    setTimeout(show, 1500);
+    const reg = await fetch('./versions.json?t=' + Date.now()).then(r => r.ok ? r.json() : fb).catch(() => fb);
+    window.__CRIMSON_VERSIONS__ = reg;
+    const v = (k) => (reg.modules?.[k] || fb.modules[k] || '0.1.0').replace(/^v/, '');
+    const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: `styles.css?v=${v('styles.css')}`, onload: show, onerror: show });
+    document.head.appendChild(link);
+    await import(`./js-app.js?v=${v('js-app.js')}`);
+  </script>
 </body>
 </html>

@@ -1,40 +1,30 @@
-// Prototype Crimson - js-app.js (v0.1.38)
+// Prototype Crimson - js-app.js (v0.1.39)
 // Master Router, Unified View Coordinator & Lifecycle Controller
 
-import { initAuth, getSessionPin, logout, AUTH_VERSION } from './js-auth.js?v=0.1.2';
-import { initDocsEngine, DOCS_VERSION } from './js-docs.js?v=0.1.6';
-import { initGeneratorEngine, GENERATOR_VERSION } from './js-generator.js?v=0.1.6';
-import { initManagerEngine, openManagerView, MANAGER_VERSION } from './js-manager.js?v=0.1.2';
-import { initPrintEngine, openPrintPreview, PRINT_VERSION } from './js-print.js?v=0.1.19';
+const _reg = window.__CRIMSON_VERSIONS__ || await fetch('./versions.json?t=' + Date.now()).then(r => r.ok ? r.json() : ({})).catch(() => ({}));
+const _v = (k, fb) => ((_reg.modules?.[k] || fb) + '').replace(/^v/, '');
+const [authMod, docsMod, genMod, mgrMod, printMod] = await Promise.all([
+  import(`./js-auth.js?v=${_v('js-auth.js', '0.1.2')}`),
+  import(`./js-docs.js?v=${_v('js-docs.js', '0.1.6')}`),
+  import(`./js-generator.js?v=${_v('js-generator.js', '0.1.6')}`),
+  import(`./js-manager.js?v=${_v('js-manager.js', '0.1.3')}`),
+  import(`./js-print.js?v=${_v('js-print.js', '0.1.20')}`)
+]);
 
-export const APP_VERSION = "v0.1.38";
+export const APP_VERSION = _reg.app || "v0.1.39";
 
 export function getRuntimeVersions() {
-  let indexVer = 'v0.1.38';
-  const metaVer = document.querySelector('meta[name="version"]');
-  if (metaVer && metaVer.content) {
-    indexVer = metaVer.content;
-  } else if (document.documentElement && document.documentElement.dataset && document.documentElement.dataset.version) {
-    indexVer = document.documentElement.dataset.version;
-  }
-
-  let cssVer = 'v0.1.29';
-  const cssLink = document.querySelector('link[rel="stylesheet"][href*="styles.css"]');
-  if (cssLink) {
-    const match = cssLink.getAttribute('href').match(/v=([^&]+)/);
-    if (match && match[1]) cssVer = match[1].startsWith('v') ? match[1] : `v${match[1]}`;
-  }
-
+  const mods = _reg.modules || {};
   return {
-    "Prototype Crimson": APP_VERSION,
-    "js-app.js": APP_VERSION,
-    "js-auth.js": AUTH_VERSION,
-    "js-docs.js": DOCS_VERSION,
-    "js-generator.js": GENERATOR_VERSION,
-    "js-manager.js": MANAGER_VERSION,
-    "js-print.js": PRINT_VERSION,
-    "styles.css": cssVer,
-    "index.html": indexVer
+    "Prototype Crimson": _reg.app || APP_VERSION,
+    "js-app.js": mods["js-app.js"] || APP_VERSION,
+    "js-auth.js": authMod.AUTH_VERSION,
+    "js-docs.js": docsMod.DOCS_VERSION,
+    "js-generator.js": genMod.GENERATOR_VERSION,
+    "js-manager.js": mgrMod.MANAGER_VERSION,
+    "js-print.js": printMod.PRINT_VERSION,
+    "styles.css": mods["styles.css"] || "unknown",
+    "index.html": mods["index.html"] || document.querySelector('meta[name="version"]')?.content || "unknown"
   };
 }
 
@@ -257,14 +247,14 @@ function handleNavBack() {
   }
 }
 
-initPrintEngine();
-initDocsEngine();
-initGeneratorEngine({ fetchCatalog });
-initManagerEngine();
+printMod.initPrintEngine();
+docsMod.initDocsEngine();
+genMod.initGeneratorEngine({ fetchCatalog });
+mgrMod.initManagerEngine({ fetchCatalog, setCachedCatalog, updatePrintCatalogCache: printMod.updatePrintCatalogCache });
 
 if (btnManageReports) {
   btnManageReports.addEventListener('click', () => {
-    openManagerView();
+    mgrMod.openManagerView();
     switchView('manager-view');
   });
 }
@@ -303,7 +293,7 @@ document.addEventListener('click', (e) => {
   const { action, viewTarget, modalTarget, actionIntent } = actionEl.dataset;
   if (action === 'view') {
     if (viewTarget) switchView(viewTarget);
-    if (actionIntent === 'print-edlps') openPrintPreview('');
+    if (actionIntent === 'print-edlps') printMod.openPrintPreview('');
   } else if (action === 'open-modal') {
     if (modalTarget === 'manifest-modal') {
       showManifestModal();
@@ -317,7 +307,7 @@ document.addEventListener('click', (e) => {
   } else if (action === 'nav-back') {
     handleNavBack();
   } else if (action === 'logout') {
-    logout();
+    authMod.logout();
   }
 });
 
@@ -338,7 +328,7 @@ window.addEventListener('keydown', (e) => {
 });
 
 // Bootstrap
-initAuth({
+authMod.initAuth({
   onSuccess: () => {
     isAuthenticated = true;
     if (cardPrintTitle) cardPrintTitle.textContent = "Recent EDLP Reports";

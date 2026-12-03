@@ -1,6 +1,6 @@
 # WORKFLOW OPTIMIZER (WFO)
 ### Prototype Crimson
-### Living Design Document (LDD) V40
+### Living Design Document (LDD) V41
 
 ---
 
@@ -205,15 +205,13 @@ Replace with
   strictly as "handheld scanner" or  
   "barcode scanner." The word "gun" is  
   prohibited in all UI, comments, and copy.  
-* **Cache-Busting & Downstream Ripple Mandate:**  
-  Submodule imports in `js-app.js` must pin version  
-  query strings (`import { ... } from './js-sub.js?v=X.X.X'`).  
-  Any version bump to a submodule (`js-auth.js`, `js-print.js`,  
-  `js-docs.js`) or stylesheet (`styles.css`) strictly mandates  
-  updating downstream query strings in `js-app.js`  
-  and `index.html`. Both downstream consumers  
-  must be included in the sprint whenever any  
-  submodule or stylesheet bumps.  
+* **Central Registry & Cache-Busting Mandate:**  
+  All module and stylesheet `?v=` query strings are  
+  driven centrally by `versions.json` (fetched with  
+  `?t=Date.now()` at boot). Bumping any submodule or  
+  stylesheet requires updating its version in  
+  `versions.json` without modifying `js-app.js` or  
+  `index.html` (unless those files change directly).  
   Static assets (e.g. document sheet images) must  
   bind to their host submodule version token  
   (`?v=${DOCS_VERSION}`). Updating an asset under the  
@@ -244,14 +242,14 @@ Replace with
 ### 6. BASELINE FLOOR & FILE TREE
 
 #### Version Floor
-* **App (Prototype Crimson):** `v0.1.38`  
-* **`index.html`:** `v0.1.38`  
-* **`js-app.js`:** `v0.1.38`  
+* **App (Prototype Crimson):** `v0.1.39`  
+* **`index.html`:** `v0.1.39`  
+* **`js-app.js`:** `v0.1.39`  
 * **`js-auth.js`:** `v0.1.2`  
 * **`js-docs.js`:** `v0.1.6`  
 * **`js-generator.js`:** `v0.1.6`  
-* **`js-manager.js`:** `v0.1.2`  
-* **`js-print.js`:** `v0.1.19`  
+* **`js-manager.js`:** `v0.1.3`  
+* **`js-print.js`:** `v0.1.20`  
 * **`styles.css`:** `v0.1.29`  
 
 #### File Tree
@@ -282,6 +280,7 @@ Replace with
 * `md-spec-print.md`
 * `md-spec-project-wfo.md`
 * `styles.css`
+* `versions.json`
 
 ---
 
@@ -304,7 +303,7 @@ the corresponding spec from root:
 * **Context Guard & Consumer Intake:** If a task  
   touches these files and the spec is unattached,  
   the LLM must ask the user to attach it before starting.  
-  Furthermore, whenever a sub-spoke bump occurs,  
-  the LLM must explicitly mandate the intake upload of  
-  `js-app.js` and `index.html` during the intake turn  
-  to guarantee end-to-end cache busting.  
+  Furthermore, whenever any sub-spoke or stylesheet  
+  bump occurs, the LLM must explicitly mandate the  
+  intake upload of `versions.json` during the intake  
+  turn to guarantee end-to-end cache busting.  

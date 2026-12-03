@@ -1,6 +1,6 @@
 # BILL GENERATOR SPECIFICATION
 ### Subsystem: `js-generator.js`
-### Document Version: `v0.1.9`
+### Document Version: `v0.1.10`
 
 ---
 
@@ -119,4 +119,4 @@
 ### 8. INTEGRATION BOUNDARIES & CACHE BUSTING
 * **Module Ownership:** `js-generator.js` manages multi-line state, catalog/BIC recents, pricing math, and sheet overlay rendering; receives `fetchCatalog` from `js-app.js` via `initGeneratorEngine({ fetchCatalog })`.
 * **Document Engine Handoff:** Dispatches print jobs directly via `window.print()`.
-* **Cache Busting:** Downstream consumers `js-app.js` and `index.html` pin version query strings (`./js-generator.js?v=0.1.6`, `styles.css?v=0.1.29`, `doc-generator-back.png?v=0.1.36`).
+* **Cache Busting:** Central registry `versions.json` pins module and stylesheet query strings (`js-generator.js` `v0.1.6`, `styles.css` `v0.1.29`); `index.html` pins `doc-generator-back.png?v=0.1.36`.

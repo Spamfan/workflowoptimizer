@@ -1,10 +1,11 @@
-// Prototype Crimson - js-manager.js (v0.1.2)
+// Prototype Crimson - js-manager.js (v0.1.3)
 // Catalog & Installment Manager Subsystem
 
-import { fetchCatalog, setCachedCatalog } from './js-app.js?v=0.1.33';
-import { updatePrintCatalogCache } from './js-print.js?v=0.1.19';
+export const MANAGER_VERSION = "v0.1.3";
 
-export const MANAGER_VERSION = "v0.1.2";
+let _fetchCatalog = async () => (await fetch('./data-stats.json?t=' + Date.now())).json();
+let _setCachedCatalog = () => {};
+let _updatePrintCatalogCache = () => {};
 const STORAGE_GH_KEY = 'crimson_gh_config';
 const STORAGE_LAST_COMMIT_KEY = 'crimson_last_commit';
 
@@ -378,8 +379,8 @@ export async function commitCatalog(targetKey = null) {
 
     // Instant In-Memory Cross-Module Sync
     const newCatalog = { ping: "working properly", devices: sorted };
-    setCachedCatalog(newCatalog);
-    updatePrintCatalogCache(newCatalog);
+    _setCachedCatalog(newCatalog);
+    _updatePrintCatalogCache(newCatalog);
     originalCatalog = JSON.parse(JSON.stringify(sorted));
 
     if (targetKey) dirtyKeys.delete(targetKey);
@@ -408,7 +409,7 @@ function scrapeAllRows() {
 
 export async function openManagerView() {
   try {
-    const stats = await fetchCatalog();
+    const stats = await _fetchCatalog();
     originalCatalog = JSON.parse(JSON.stringify(stats.devices || {}));
     workingCatalog = JSON.parse(JSON.stringify(stats.devices || {}));
     dirtyKeys.clear();
@@ -480,7 +481,10 @@ function showDiffModal() {
   modal.style.display = 'flex';
 }
 
-export function initManagerEngine() {
+export function initManagerEngine({ fetchCatalog, setCachedCatalog, updatePrintCatalogCache } = {}) {
+  if (typeof fetchCatalog === 'function') _fetchCatalog = fetchCatalog;
+  if (typeof setCachedCatalog === 'function') _setCachedCatalog = setCachedCatalog;
+  if (typeof updatePrintCatalogCache === 'function') _updatePrintCatalogCache = updatePrintCatalogCache;
   const table = document.getElementById('mgr-table');
   if (table) {
     table.addEventListener('input', (e) => {
