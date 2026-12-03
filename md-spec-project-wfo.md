@@ -1,6 +1,6 @@
 # WORKFLOW OPTIMIZER (WFO)
 ### Prototype Crimson
-### Living Design Document (LDD) V41
+### Living Design Document (LDD) V42
 
 ---
 
@@ -242,17 +242,28 @@ Replace with
 ### 6. BASELINE FLOOR & FILE TREE
 
 #### Version Floor
-* **App (Prototype Crimson):** `v0.1.39`  
-* **`index.html`:** `v0.1.39`  
-* **`js-app.js`:** `v0.1.39`  
+* **App (Prototype Crimson):** `v0.1.40`  
+* **`css-core.css`:** `v0.1.0`  
+* **`css-docs.css`:** `v0.1.0`  
+* **`css-generator.css`:** `v0.1.0`  
+* **`css-manager.css`:** `v0.1.0`  
+* **`css-print.css`:** `v0.1.0`  
+* **`css-scanner.css`:** `v0.1.0`  
+* **`index.html`:** `v0.1.40`  
+* **`js-app.js`:** `v0.1.40`  
 * **`js-auth.js`:** `v0.1.2`  
 * **`js-docs.js`:** `v0.1.6`  
 * **`js-generator.js`:** `v0.1.6`  
 * **`js-manager.js`:** `v0.1.3`  
-* **`js-print.js`:** `v0.1.20`  
-* **`styles.css`:** `v0.1.29`  
+* **`js-print.js`:** `v0.1.21`  
 
 #### File Tree
+* `css-core.css`
+* `css-docs.css`
+* `css-generator.css`
+* `css-manager.css`
+* `css-print.css`
+* `css-scanner.css`
 * `data-stats.json`
 * `doc-blank.png`
 * `doc-generator-back.png`
@@ -279,7 +290,6 @@ Replace with
 * `md-spec-manager.md`
 * `md-spec-print.md`
 * `md-spec-project-wfo.md`
-* `styles.css`
 * `versions.json`
 
 ---
@@ -291,10 +301,10 @@ files reside directly at the project root.
 When modifying specific subsystems, attach  
 the corresponding spec from root:  
 * `md-spec-auth.md` -> `js-auth.js`, `index.html`  
-* `md-spec-docs.md` -> `js-docs.js`, `styles.css`  
-* `md-spec-generator.md` -> `js-generator.js`, `js-docs.js`  
-* `md-spec-manager.md` -> `js-manager.js`, `index.html`  
-* `md-spec-print.md` -> `js-print.js`, `styles.css`  
+* `md-spec-docs.md` -> `js-docs.js`, `css-docs.css`  
+* `md-spec-generator.md` -> `js-generator.js`, `js-docs.js`, `css-generator.css`  
+* `md-spec-manager.md` -> `js-manager.js`, `index.html`, `css-manager.css`  
+* `md-spec-print.md` -> `js-print.js`, `css-print.css`  
 * `md-spec-data.md` -> `data-stats.json`, `js-app.js`  
 
 * **Pre-Flight File Lockout:** If target files  

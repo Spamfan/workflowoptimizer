@@ -1,4 +1,4 @@
-// Prototype Crimson - js-app.js (v0.1.39)
+// Prototype Crimson - js-app.js (v0.1.40)
 // Master Router, Unified View Coordinator & Lifecycle Controller
 
 const _reg = window.__CRIMSON_VERSIONS__ || await fetch('./versions.json?t=' + Date.now()).then(r => r.ok ? r.json() : ({})).catch(() => ({}));
@@ -8,10 +8,10 @@ const [authMod, docsMod, genMod, mgrMod, printMod] = await Promise.all([
   import(`./js-docs.js?v=${_v('js-docs.js', '0.1.6')}`),
   import(`./js-generator.js?v=${_v('js-generator.js', '0.1.6')}`),
   import(`./js-manager.js?v=${_v('js-manager.js', '0.1.3')}`),
-  import(`./js-print.js?v=${_v('js-print.js', '0.1.20')}`)
+  import(`./js-print.js?v=${_v('js-print.js', '0.1.21')}`)
 ]);
 
-export const APP_VERSION = _reg.app || "v0.1.39";
+export const APP_VERSION = _reg.app || "v0.1.40";
 
 export function getRuntimeVersions() {
   const mods = _reg.modules || {};
@@ -23,7 +23,7 @@ export function getRuntimeVersions() {
     "js-generator.js": genMod.GENERATOR_VERSION,
     "js-manager.js": mgrMod.MANAGER_VERSION,
     "js-print.js": printMod.PRINT_VERSION,
-    "styles.css": mods["styles.css"] || "unknown",
+    ...Object.fromEntries(Object.entries(mods).filter(([k]) => k.endsWith('.css'))),
     "index.html": mods["index.html"] || document.querySelector('meta[name="version"]')?.content || "unknown"
   };
 }

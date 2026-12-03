@@ -1,7 +1,7 @@
-// Prototype Crimson - js-print.js (v0.1.20)
+// Prototype Crimson - js-print.js (v0.1.21)
 // Print Likely EDLP Price Engine
 
-export const PRINT_VERSION = "v0.1.20";
+export const PRINT_VERSION = "v0.1.21";
 
 let sessionCatalogCache = null;
 
@@ -902,7 +902,9 @@ export function triggerSilentPrint() {
   iframe.style.border = '0';
   document.body.appendChild(iframe);
 
-  const stylesVer = (window.__CRIMSON_VERSIONS__?.modules?.['styles.css'] || '0.1.29').replace(/^v/, '');
+  const mods = window.__CRIMSON_VERSIONS__?.modules || {};
+  const coreVer = (mods['css-core.css'] || '0.1.0').replace(/^v/, '');
+  const printVer = (mods['css-print.css'] || '0.1.0').replace(/^v/, '');
   const doc = iframe.contentWindow.document;
   doc.open();
   doc.write(`
@@ -910,7 +912,8 @@ export function triggerSilentPrint() {
     <html>
       <head>
         <title>Likely EDLPs</title>
-        <link rel="stylesheet" href="styles.css?v=${stylesVer}">
+        <link rel="stylesheet" href="css-core.css?v=${coreVer}">
+        <link rel="stylesheet" href="css-print.css?v=${printVer}">
         <style>
           .print-row.is-hidden { display: none !important; }
           @page { size: letter portrait; margin: 0.35in 0.4in; }

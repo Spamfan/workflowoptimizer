@@ -1,5 +1,5 @@
 # PRINT ENGINE SPECIFICATION
-### Target Files: `js-print.js`, `styles.css`
+### Target Files: `js-print.js`, `css-core.css`, `css-print.css`
 
 ---
 

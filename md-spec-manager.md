@@ -1,5 +1,5 @@
 # CATALOG & INSTALLMENT MANAGER SPECIFICATION
-### Target Files: `js-manager.js`, `index.html`, `styles.css`
+### Target Files: `js-manager.js`, `index.html`, `css-core.css`, `css-manager.css`
 
 ---
 
