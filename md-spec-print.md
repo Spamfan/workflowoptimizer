@@ -32,10 +32,11 @@
   headers, and prices match device name font size  
   (`0.76rem`). Carrier titles are underlined. Column  
   header is strictly "Device name".  
-* **Dynamic Catalog Visibility:** Elimination of hardcoded  
-  whitelists. All devices with active catalog pricing populate  
-  the active report directly on load. Unoffered or `null`  
-  carrier entries are omitted automatically from tables.  
+* **Default Visible Whitelist:** Fresh sessions and Reset  
+  defaults show only the approved carrier device list (`ATT`:  
+  11, `VZW`: 8, `TMO`: 5, `Apple`: 8). All other active  
+  non-vaporized catalog devices default to hidden in the  
+  **Other devices** drawer; `null`/unoffered entries are omitted.  
 * **Apple Segregation:** All iPhones segregate  
   strictly into the Apple Devices table (checked via  
   canonical name and root abbreviations); zero  
@@ -66,10 +67,11 @@
 * **Action Toasts & Swipe Dismissal:** Hiding a device  
   spawns a toast (3s timeout, max 5 stacked) with an inline  
   yellow "Undo" button and horizontal touch swipe-to-dismiss.  
-* **Mobile RTC Toolbar:** Rich text controls dock dynamically  
-  above virtual keyboard via `visualViewport` tracking with  
-  inline priority overrides (`setProperty('bottom', ..., 'important')`),  
-  featuring left-aligned dark controls.  
+* **Mobile RTC Toolbar:** Hosted in `#print-view` outside the  
+  scaled paper transform; docks above virtual keyboard via  
+  `visualViewport` tracking (`setProperty('bottom', ..., 'important')`)  
+  strictly when `#print-comment-editor` is actively focused,  
+  and hides immediately on `blur` or outside selection.  
 * **50-Step History Stack:** In-memory stack supporting  
   up to 50 undo/redo states via compact pill controls  
   with hotkey hints (`Ctrl+Z`, `Ctrl+Y`).  
@@ -89,9 +91,11 @@
 ---
 
 ### 3. PHYSICAL 1-PAGE CONSTRAINTS & MARGIN DEFENSE
-* **Letter Paper Geometry Lock:** On-screen sheet preview  
-  locks to Letter proportions (`aspect-ratio: 8.5 / 11; width: 8.5in; height: 11in;`)  
-  preventing vertical elongation.  
+* **Letter Paper Geometry Lock & Scaled Preview:** `.print-preview-sheet`  
+  stays locked at `8.5in × 11in` inside `#print-paper-stage`,  
+  proportionally auto-scaling to fit mobile viewports with  
+  2-finger pinch-to-zoom, 1-finger pan, and `Fit Page` / `100%`  
+  controls; `@media print` resets `transform: none`.  
 * **Margin Safeguards:** Enforces `0.35in 0.4in` printable buffer  
   via `@page` rules and `.print-preview-sheet` padding so prints  
   with "Margins: None" never clip against paper edges.  

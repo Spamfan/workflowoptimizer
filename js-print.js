@@ -1,7 +1,7 @@
-// Prototype Crimson - js-print.js (v0.1.22)
+// Prototype Crimson - js-print.js (v0.1.23)
 // Print Likely EDLP Price Engine
 
-export const PRINT_VERSION = "v0.1.22";
+export const PRINT_VERSION = "v0.1.23";
 
 const PRINT_TOP_HTML = `<div id="print-view" style="display: none;">
   <div class="print-controls-bar">
@@ -14,7 +14,12 @@ const PRINT_TOP_HTML = `<div id="print-view" style="display: none;">
     <div class="print-controls-right"><button id="btn-toggle-other-devices" class="pill-btn btn-secondary">Show other devices</button><button id="btn-print-sheet" class="pill-btn btn-primary btn-print-sheet">Print Sheet</button></div>
   </div>
   <div class="print-instruction-hint-external">Left click an entry to change its highlight level, remove it from the list with right-click.</div>
-  <div class="print-paper-viewport"><div id="print-preview-sheet" class="print-preview-sheet"></div></div>`;
+  <div id="print-zoom-controls" class="print-zoom-controls" style="display: none;">
+    <button type="button" id="btn-zoom-fit" class="pill-btn btn-secondary btn-zoom-ctrl">Fit Page</button>
+    <button type="button" id="btn-zoom-100" class="pill-btn btn-secondary btn-zoom-ctrl">100%</button>
+    <span id="print-zoom-label" class="print-zoom-label">Fit</span>
+  </div>
+  <div id="print-paper-viewport" class="print-paper-viewport"><div id="print-paper-stage" class="print-paper-stage"><div id="print-preview-sheet" class="print-preview-sheet"></div></div></div>`;
 
 const PRINT_DRAWER_HTML = `<div id="other-devices-drawer" class="other-devices-drawer collapsed">
     <div id="drawer-tab-btn" class="drawer-tab-btn" title="Toggle hidden devices"><div class="drawer-tab-left"><span class="drawer-chevron">▲</span><span class="drawer-tab-title">Other devices</span></div><span id="drawer-hidden-count" class="drawer-count-badge">0</span></div>
@@ -22,6 +27,11 @@ const PRINT_DRAWER_HTML = `<div id="other-devices-drawer" class="other-devices-d
       <div class="drawer-header-text"><h4 class="drawer-main-title">Here's the items not on your store's list right now.</h4><p class="drawer-sub-title">Just click one to put it back on the list.</p></div>
       <div id="drawer-carriers-container" class="drawer-carriers-container"></div>
     </div>
+  </div>
+  <div id="rt-toolbar" class="rt-toolbar" style="display: none;">
+    <button type="button" class="rt-btn" data-cmd="bold" title="Bold (Ctrl+B)"><b>B</b></button>
+    <button type="button" class="rt-btn" data-cmd="italic" title="Italic (Ctrl+I)"><i>I</i></button>
+    <button type="button" class="rt-btn" data-cmd="underline" title="Underline (Ctrl+U)"><u>U</u></button>
   </div>
   <div id="print-toast-container" class="print-toast-container"></div>
 </div>`;
@@ -67,6 +77,9 @@ let manualHighlights = {}; // key -> 'partial' | 'full'
 let priceOverrides = {}; // key -> price string
 
 let isDrawerOpen = false;
+let userZoomScale = null;
+let activeTouchTimer = null;
+let commentListenersAbort = null;
 
 // 50-Step In-Memory Undo / Redo History Stack
 let historyStack = [];
@@ -217,10 +230,36 @@ function getTmoPrice(dev) {
   return `$${total} (${dpStr} + ${moStr}/mo)`;
 }
 
+const isVaporized = (dev, name) => /iPhone\s*(11|12|13)(?!\d)/i.test(dev?.name || name);
+const isAppleDevice = (dev, name) => {
+  const fullName = (dev?.name || name || '').toLowerCase();
+  const abbr = (dev?.abbr || '').toLowerCase();
+  return fullName.includes('iphone') || fullName.includes('somm') || abbr.startsWith('ip') || abbr.startsWith('se');
+};
+
+const DEFAULT_VISIBLE_ABBRS = {
+  att: new Set(['Classic', 'A17', '24FE', '25FE', 'S25+', 'S25U', 'S26FE', 'S26U', 'MG26', 'PWR26', 'STYL26']),
+  vzw: new Set(['A17', 'S26FE', 'S26U', 'MG26', 'PLAY26', 'PWR26', 'STYL26', 'Flip3']),
+  tmo: new Set(['Flip 4v2', 'A17', 'MG26', 'PLAY26', 'STYL26']),
+  apple: new Set(['IP16', 'IP17', 'IP17PR', 'IP17PM', 'IP17e', 'IP18PR', 'IP18PM', 'IP AIR'])
+};
+
 function applyDefaultVisibleKeys(catalog) {
   hiddenItemKeys.clear();
-  // All devices with active catalog pricing render directly by default.
-  // Inactive/null carrier entries are pruned automatically during row rendering.
+  const devicesObj = (catalog && catalog.devices) ? catalog.devices : {};
+  for (const [key, dev] of Object.entries(devicesObj)) {
+    const displayName = dev.abbr || dev.name || key;
+    if (isVaporized(dev, displayName)) continue;
+    if (isAppleDevice(dev, displayName)) {
+      if ((getAttPrice(dev) || getVzwPrice(dev) || getTmoPrice(dev)) && !DEFAULT_VISIBLE_ABBRS.apple.has(displayName)) {
+        hiddenItemKeys.add(`apple_${key}`);
+      }
+      continue;
+    }
+    if (getAttPrice(dev) && !DEFAULT_VISIBLE_ABBRS.att.has(displayName)) hiddenItemKeys.add(`att_${key}`);
+    if (getVzwPrice(dev) && !DEFAULT_VISIBLE_ABBRS.vzw.has(displayName)) hiddenItemKeys.add(`vzw_${key}`);
+    if (getTmoPrice(dev) && !DEFAULT_VISIBLE_ABBRS.tmo.has(displayName)) hiddenItemKeys.add(`tmo_${key}`);
+  }
 }
 
 // Global Keydown Handler for Undo / Redo in Print View
@@ -314,6 +353,8 @@ export function initPrintEngine() {
   if (btnPrintSheet) {
     btnPrintSheet.addEventListener('click', triggerSilentPrint);
   }
+
+  initPaperZoomControls();
 }
 
 function toggleDrawer() {
@@ -338,8 +379,31 @@ function syncDrawerUI() {
   }
 }
 
+function applyPaperScale() {
+  const viewport = document.getElementById('print-paper-viewport');
+  const stage = document.getElementById('print-paper-stage');
+  const sheet = document.getElementById('print-preview-sheet');
+  const controls = document.getElementById('print-zoom-controls');
+  const label = document.getElementById('print-zoom-label');
+  if (!viewport || !stage || !sheet || viewport.clientWidth <= 0) return;
+
+  const sheetW = sheet.offsetWidth || 816;
+  const sheetH = sheet.offsetHeight || 1056;
+  const availW = Math.max(200, viewport.clientWidth - 8);
+  const fitScale = Math.min(1, availW / sheetW);
+  const activeScale = userZoomScale === null ? fitScale : Math.max(fitScale, Math.min(1.75, userZoomScale));
+
+  stage.style.width = `${Math.round(sheetW * activeScale)}px`;
+  stage.style.height = `${Math.round(sheetH * activeScale)}px`;
+  sheet.style.transform = Math.abs(activeScale - 1) < 0.001 ? '' : `scale(${activeScale})`;
+
+  if (controls) controls.style.display = fitScale < 0.99 ? 'flex' : 'none';
+  if (label) label.textContent = (userZoomScale === null || activeScale <= fitScale + 0.01) ? 'Fit' : `${Math.round(activeScale * 100)}%`;
+}
+
 export async function openPrintPreview(storeNum, storeSecret = '') {
   activeStore = storeNum || '';
+  userZoomScale = null;
   isDocumentEdited = false;
   hiddenItemKeys.clear();
   manualHighlights = {};
@@ -377,13 +441,6 @@ export function renderPrintDocument(pushToHistory = true) {
   if (!sheet) return;
 
   const devicesObj = (catalogData && catalogData.devices) ? catalogData.devices : {};
-
-  const isVaporized = (dev, name) => /iPhone\s*(11|12|13)(?!\d)/i.test(dev?.name || name);
-  const isAppleDevice = (dev, name) => {
-    const fullName = (dev?.name || name || '').toLowerCase();
-    const abbr = (dev?.abbr || '').toLowerCase();
-    return fullName.includes('iphone') || fullName.includes('somm') || abbr.startsWith('ip') || abbr.startsWith('se');
-  };
 
   const attList = [];
   const vzwList = [];
@@ -513,11 +570,6 @@ export function renderPrintDocument(pushToHistory = true) {
           </div>
         ` : ''}
         <div id="print-comment-editor" class="print-comment-editor" contenteditable="true" data-placeholder="You can type comments for today's report here...">${shiftComment || ''}</div>
-        <div id="rt-toolbar" class="rt-toolbar" style="display: none;">
-          <button type="button" class="rt-btn" data-cmd="bold" title="Bold (Ctrl+B)"><b>B</b></button>
-          <button type="button" class="rt-btn" data-cmd="italic" title="Italic (Ctrl+I)"><i>I</i></button>
-          <button type="button" class="rt-btn" data-cmd="underline" title="Underline (Ctrl+U)"><u>U</u></button>
-        </div>
       </div>
     </div>
 
@@ -639,10 +691,13 @@ export function renderPrintDocument(pushToHistory = true) {
       spawnHideToast(modelName);
     });
 
-    let touchTimer = null;
-    td.addEventListener('touchstart', () => {
-      touchTimer = setTimeout(() => {
-        touchTimer = null;
+    td.addEventListener('touchstart', (e) => {
+      if (e.touches && e.touches.length > 1) {
+        if (activeTouchTimer) { clearTimeout(activeTouchTimer); activeTouchTimer = null; }
+        return;
+      }
+      activeTouchTimer = setTimeout(() => {
+        activeTouchTimer = null;
         const uid = td.dataset.uid;
         const modelName = td.dataset.model || td.textContent.trim();
         hiddenItemKeys.add(uid);
@@ -654,15 +709,16 @@ export function renderPrintDocument(pushToHistory = true) {
       }, 500);
     }, { passive: true });
     td.addEventListener('touchend', () => {
-      if (touchTimer) clearTimeout(touchTimer);
+      if (activeTouchTimer) { clearTimeout(activeTouchTimer); activeTouchTimer = null; }
     }, { passive: true });
     td.addEventListener('touchmove', () => {
-      if (touchTimer) clearTimeout(touchTimer);
+      if (activeTouchTimer) { clearTimeout(activeTouchTimer); activeTouchTimer = null; }
     }, { passive: true });
   });
 
   updateHistoryButtons();
   syncDrawerUI();
+  requestAnimationFrame(applyPaperScale);
 }
 
 function renderOtherDevicesDrawer(hiddenGroups) {
@@ -787,6 +843,10 @@ function attachCommentEditorListeners() {
   const carryoverBadge = document.getElementById('comment-carryover-badge');
 
   if (!editor || !toolbar) return;
+  if (commentListenersAbort) commentListenersAbort.abort();
+  commentListenersAbort = new AbortController();
+  const { signal } = commentListenersAbort;
+  toolbar.style.display = 'none';
 
   const isTouchDevice = typeof window !== 'undefined' && window.matchMedia && (window.matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent));
 
@@ -803,64 +863,54 @@ function attachCommentEditorListeners() {
   }
 
   const updateToolbarPosition = () => {
+    if (document.activeElement !== editor) {
+      toolbar.style.display = 'none';
+      return;
+    }
     if (isTouchDevice) {
       toolbar.classList.add('mobile-docked');
       toolbar.style.display = 'flex';
+      toolbar.style.top = '';
+      toolbar.style.left = '';
       if (window.visualViewport) {
         const offset = Math.max(0, window.innerHeight - window.visualViewport.height - window.visualViewport.offsetTop);
         toolbar.style.setProperty('bottom', `${offset}px`, 'important');
       }
       return;
     }
-
     const sel = window.getSelection();
     if (!sel || sel.isCollapsed || !editor.contains(sel.anchorNode)) {
       toolbar.style.display = 'none';
       return;
     }
-
-    const range = sel.getRangeAt(0);
-    const rect = range.getBoundingClientRect();
-    const containerRect = container.getBoundingClientRect();
-
+    const rect = sel.getRangeAt(0).getBoundingClientRect();
     toolbar.classList.remove('mobile-docked');
+    toolbar.style.removeProperty('bottom');
     toolbar.style.display = 'flex';
-
-    const top = rect.top - containerRect.top - 38;
-    const left = Math.max(0, rect.left - containerRect.left + (rect.width / 2) - 60);
-
-    toolbar.style.top = `${top}px`;
-    toolbar.style.left = `${left}px`;
+    toolbar.style.top = `${Math.max(8, rect.top - 40)}px`;
+    toolbar.style.left = `${Math.max(8, rect.left + (rect.width / 2) - 56)}px`;
   };
 
   editor.addEventListener('focus', () => {
-    if (isTouchDevice) {
-      updateToolbarPosition();
-    }
+    if (isTouchDevice) { updateToolbarPosition(); updateButtonStates(); }
   });
-
   if (isTouchDevice && window.visualViewport) {
-    window.visualViewport.addEventListener('resize', updateToolbarPosition);
-    window.visualViewport.addEventListener('scroll', updateToolbarPosition);
+    window.visualViewport.addEventListener('resize', updateToolbarPosition, { signal });
+    window.visualViewport.addEventListener('scroll', updateToolbarPosition, { signal });
   }
-
   editor.addEventListener('blur', () => {
-    setTimeout(() => {
-      if (!isTouchDevice) {
-        toolbar.style.display = 'none';
-      }
-    }, 250);
+    setTimeout(() => { if (document.activeElement !== editor) toolbar.style.display = 'none'; }, 150);
   });
-
   document.addEventListener('selectionchange', () => {
     const sel = window.getSelection();
-    if (sel && sel.anchorNode && editor.contains(sel.anchorNode)) {
+    const isInside = sel && sel.anchorNode && editor.contains(sel.anchorNode);
+    if (document.activeElement === editor && (isTouchDevice || isInside)) {
       updateToolbarPosition();
       updateButtonStates();
-    } else if (!isTouchDevice && toolbar.style.display !== 'none') {
+    } else if (toolbar.style.display !== 'none') {
       toolbar.style.display = 'none';
     }
-  });
+  }, { signal });
 
   function updateButtonStates() {
     toolbar.querySelectorAll('.rt-btn').forEach(btn => {
@@ -874,7 +924,8 @@ function attachCommentEditorListeners() {
   }
 
   toolbar.querySelectorAll('.rt-btn').forEach(btn => {
-    btn.addEventListener('mousedown', (e) => {
+    btn.addEventListener('touchstart', (e) => { e.preventDefault(); }, { passive: false, signal });
+    btn.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       const cmd = btn.dataset.cmd;
       if (cmd) {
@@ -887,7 +938,7 @@ function attachCommentEditorListeners() {
         pushHistoryState();
         updateButtonStates();
       }
-    });
+    }, { signal });
   });
 
   editor.addEventListener('input', () => {
@@ -916,6 +967,39 @@ function attachCommentEditorListeners() {
       }
     }
   });
+}
+
+function initPaperZoomControls() {
+  const viewport = document.getElementById('print-paper-viewport');
+  const getFit = () => Math.min(1, Math.max(200, (viewport?.clientWidth || 320) - 8) / (document.getElementById('print-preview-sheet')?.offsetWidth || 816));
+  const btnFit = document.getElementById('btn-zoom-fit');
+  const btn100 = document.getElementById('btn-zoom-100');
+  if (btnFit) btnFit.addEventListener('click', () => { userZoomScale = null; applyPaperScale(); });
+  if (btn100) btn100.addEventListener('click', () => { userZoomScale = 1; applyPaperScale(); });
+  window.addEventListener('resize', applyPaperScale);
+  if (viewport && typeof ResizeObserver !== 'undefined') new ResizeObserver(applyPaperScale).observe(viewport);
+  if (!viewport) return;
+
+  let pinchDist = 0;
+  let pinchScale = 1;
+  const getDist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  viewport.addEventListener('touchstart', (e) => {
+    if (e.touches.length === 2) {
+      if (activeTouchTimer) { clearTimeout(activeTouchTimer); activeTouchTimer = null; }
+      pinchDist = getDist(e.touches);
+      pinchScale = userZoomScale === null ? getFit() : userZoomScale;
+    }
+  }, { passive: true });
+  viewport.addEventListener('touchmove', (e) => {
+    if (e.touches.length === 2 && pinchDist > 0) {
+      e.preventDefault();
+      const fit = getFit();
+      const next = Math.max(fit, Math.min(1.75, pinchScale * (getDist(e.touches) / pinchDist)));
+      userZoomScale = next <= fit + 0.02 ? null : next;
+      applyPaperScale();
+    }
+  }, { passive: false });
+  viewport.addEventListener('touchend', (e) => { if (e.touches.length < 2) pinchDist = 0; }, { passive: true });
 }
 
 export function triggerSilentPrint() {
