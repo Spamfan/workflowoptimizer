@@ -1,7 +1,7 @@
-// Prototype Crimson - js-manager.js (v0.1.5)
+// Prototype Crimson - js-manager.js (v0.1.6)
 // Catalog & Installment Manager Subsystem
 
-export const MANAGER_VERSION = "v0.1.5";
+export const MANAGER_VERSION = "v0.1.6";
 
 const MGR_CONTROLS_HTML = `<div id="manager-view" style="display: none;">
   <div class="header-section"><h1 class="main-title">catalog & installment manager</h1><p class="main-subtitle">manage device pricing, carriers & GitHub sync</p></div>
@@ -147,25 +147,35 @@ function solveTmoRow(rowEl, key, triggerField) {
   const totIn = rowEl.querySelector('.mgr-tmo-tot');
 
   const getV = (inp) => parseFloat(inp.value) || 0;
-
-  if (triggerField === 'red') {
-    const r = getV(redIn);
-    if (!locks.tmoTot) totIn.value = r > 0 ? Math.round(r * 24) : '';
-    if (!locks.tmoDp && !locks.tmoMo) { dpIn.value = ''; moIn.value = ''; }
+  const syncParts = (t) => {
+    if (locks.tmoDp && !locks.tmoMo) moIn.value = (t > 0 && (t - getV(dpIn)) > 0) ? ((t - getV(dpIn)) / 24).toFixed(2) : '';
+    else if (locks.tmoMo && !locks.tmoDp) {
+      const newDp = t - (getV(moIn) * 24);
+      dpIn.value = (t > 0 && newDp > 0) ? Math.round(newDp * 100) / 100 : '';
+    } else if (!locks.tmoDp && !locks.tmoMo) { dpIn.value = ''; moIn.value = ''; }
+  };
+  const syncTot = (dp, mo) => {
+    if (locks.tmoTot) return;
+    const newTot = (dp > 0 || mo > 0) ? Math.round(dp + (mo * 24)) : 0;
+    totIn.value = newTot > 0 ? newTot : '';
+    if (!locks.tmoRed) redIn.value = newTot > 0 ? (newTot / 24).toFixed(2) : '';
+  };
+  if (triggerField === 'red' && !locks.tmoTot) {
+    const t = getV(redIn) > 0 ? Math.round(getV(redIn) * 24) : 0;
+    totIn.value = t > 0 ? t : '';
+    syncParts(t);
   } else if (triggerField === 'tot') {
     const t = getV(totIn);
     if (!locks.tmoRed) redIn.value = t > 0 ? (t / 24).toFixed(2) : '';
-    if (!locks.tmoDp && !locks.tmoMo) { dpIn.value = ''; moIn.value = ''; }
+    syncParts(t);
   } else if (triggerField === 'dp') {
-    const dp = getV(dpIn);
-    const tot = getV(totIn);
-    if (tot > 0) {
-      moIn.value = (tot - dp) > 0 ? ((tot - dp) / 24).toFixed(2) : '';
-    }
+    const dp = getV(dpIn), mo = getV(moIn), tot = getV(totIn);
+    if (locks.tmoMo || (tot === 0 && mo > 0)) syncTot(dp, mo);
+    else if (tot > 0 && !locks.tmoMo) moIn.value = (tot - dp) > 0 ? ((tot - dp) / 24).toFixed(2) : '';
   } else if (triggerField === 'mo') {
-    const mo = getV(moIn);
-    const tot = getV(totIn);
-    if (tot > 0) {
+    const dp = getV(dpIn), mo = getV(moIn), tot = getV(totIn);
+    if (locks.tmoDp || (tot === 0 && (dp > 0 || mo > 0))) syncTot(dp, mo);
+    else if (tot > 0 && !locks.tmoDp) {
       const newDp = tot - (mo * 24);
       dpIn.value = newDp > 0 ? Math.round(newDp * 100) / 100 : '';
     }

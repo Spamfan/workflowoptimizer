@@ -58,6 +58,8 @@
 * **AT&T / Verizon (36 mo):** Total is anchor ($Total = MO \times 36$, $MO = Total / 36$).  
 * **T-Mobile (24 mo):** `TMO (No Downpayment)` maps to `tmoMO` ($MO = Total / 24$);  
   `TMO MOADP` maps to `tmoMOADP` ($Total = DP + (MOADP \times 24)$).  
-* **Locks & Row Controls:** Custom inline SVG padlock buttons lock fields  
-  during editing to solve counterparts; row save/delete actions use inline SVGs.  
+* **Locks & Row Controls:** Custom inline SVG padlock buttons (`tmoRed`, `tmoDp`, `tmoMo`,  
+  `tmoTot`) hold locked values fixed while unlocked counterparts auto-solve (`Total`/No-DP  
+  edits solve unlocked `MOADP`/`DP`; `DP`/`MOADP` edits solve `Total`/No-DP when counterpart  
+  is locked or `Total` is unset); row save/delete actions use inline SVGs.  
 * **Validation:** Custom inline SVG amber alert icon triggers if $|Total - (DP + (MOADP \times 24))| > 0.24$.
