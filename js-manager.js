@@ -1,7 +1,7 @@
-// Prototype Crimson - js-manager.js (v0.1.4)
+// Prototype Crimson - js-manager.js (v0.1.5)
 // Catalog & Installment Manager Subsystem
 
-export const MANAGER_VERSION = "v0.1.4";
+export const MANAGER_VERSION = "v0.1.5";
 
 const MGR_CONTROLS_HTML = `<div id="manager-view" style="display: none;">
   <div class="header-section"><h1 class="main-title">catalog & installment manager</h1><p class="main-subtitle">manage device pricing, carriers & GitHub sync</p></div>
@@ -26,7 +26,7 @@ const MGR_TRACE_HTML = `<div id="mgr-trace-bar" class="mgr-trace-bar">
 const MGR_TABLE_HTML = `<div class="mgr-table-wrapper"><table id="mgr-table" class="mgr-table"><thead><tr>
     <th class="col-dev-sticky">Device</th><th class="group-att">ATT $/mo</th><th class="group-att">ATT Tot</th>
     <th class="group-vzw">VZW $/mo</th><th class="group-vzw">VZW Tot</th>
-    <th class="group-tmo">TMO Red</th><th class="group-tmo">TMO DP</th><th class="group-tmo">TMO Mo</th><th class="group-tmo">TMO Tot</th>
+    <th class="group-tmo">TMO<span class="mgr-th-sub">(No Downpayment)</span></th><th class="group-tmo">TMO DP</th><th class="group-tmo">TMO<span class="mgr-th-sub">MOADP</span></th><th class="group-tmo">TMO Tot</th>
     <th>BICs</th><th style="width: 70px;">Actions</th>
   </tr></thead><tbody id="mgr-tbody"></tbody></table></div></div>`;
 
@@ -69,6 +69,8 @@ let workingCatalog = {};
 let originalCatalog = {};
 const dirtyKeys = new Set();
 const rowLocks = new Map();
+const openBicKeys = new Set();
+let isCommitting = false;
 
 export function getGhConfig() {
   try { return JSON.parse(localStorage.getItem(STORAGE_GH_KEY) || '{}'); }
@@ -125,6 +127,18 @@ function getLocks(key) {
 function calc36Mo(tot) { return tot > 0 ? (tot / 36).toFixed(2) : ''; }
 function calc36Tot(mo) { return mo > 0 ? Math.round(mo * 36) : ''; }
 
+const MGR_ICONS = {
+  save: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>`,
+  trash: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>`,
+  warn: `<span class="mgr-warn-badge" title="T-Mobile math mismatch > $0.24"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>`
+};
+
+function lockIconSvg(locked) {
+  return locked
+    ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`
+    : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>`;
+}
+
 function solveTmoRow(rowEl, key, triggerField) {
   const locks = getLocks(key);
   const redIn = rowEl.querySelector('.mgr-tmo-red');
@@ -173,15 +187,21 @@ function validateTmoMath(rowEl) {
   warn.classList.toggle('visible', redMismatch || partsMismatch);
 }
 
+function applyCarrierVisibility() {
+  const showAtt = document.getElementById('mgr-filter-att')?.checked ?? true;
+  const showVzw = document.getElementById('mgr-filter-vzw')?.checked ?? true;
+  const showTmo = document.getElementById('mgr-filter-tmo')?.checked ?? true;
+  document.querySelectorAll('.group-att').forEach(el => el.style.display = showAtt ? '' : 'none');
+  document.querySelectorAll('.group-vzw').forEach(el => el.style.display = showVzw ? '' : 'none');
+  document.querySelectorAll('.group-tmo').forEach(el => el.style.display = showTmo ? '' : 'none');
+}
+
 function renderManagerTable() {
   const tbody = document.getElementById('mgr-tbody');
   if (!tbody) return;
   tbody.innerHTML = '';
 
   const search = (document.getElementById('mgr-search')?.value || '').toLowerCase().trim();
-  const showAtt = document.getElementById('mgr-filter-att')?.checked ?? true;
-  const showVzw = document.getElementById('mgr-filter-vzw')?.checked ?? true;
-  const showTmo = document.getElementById('mgr-filter-tmo')?.checked ?? true;
 
   const sortedKeys = Object.keys(workingCatalog).sort((a, b) =>
     (workingCatalog[a].name || '').localeCompare(workingCatalog[b].name || '')
@@ -197,11 +217,11 @@ function renderManagerTable() {
     const vzwActive = dev.vzwMO !== null;
     const tmoActive = dev.tmoMO !== null;
 
-    const attTot = attActive && dev.attMO ? Math.round(dev.attMO * 36) : '';
-    const vzwTot = vzwActive && dev.vzwMO ? Math.round(dev.vzwMO * 36) : '';
-    const tmoTot = tmoActive && dev.tmoDP !== null && dev.tmoMOADP !== null
+    const attTot = attActive && dev.attMO !== null && dev.attMO !== undefined ? Math.round(dev.attMO * 36) : '';
+    const vzwTot = vzwActive && dev.vzwMO !== null && dev.vzwMO !== undefined ? Math.round(dev.vzwMO * 36) : '';
+    const tmoTot = tmoActive && ((dev.tmoDP || 0) > 0 || (dev.tmoMOADP || 0) > 0)
       ? Math.round((dev.tmoDP || 0) + ((dev.tmoMOADP || 0) * 24))
-      : (tmoActive && dev.tmoMO ? Math.round(dev.tmoMO * 24) : '');
+      : (tmoActive && dev.tmoMO !== null && dev.tmoMO !== undefined ? Math.round(dev.tmoMO * 24) : '');
 
     const row = document.createElement('tr');
     row.dataset.key = key;
@@ -217,7 +237,7 @@ function renderManagerTable() {
       <td class="group-att">
         <button type="button" class="mgr-carrier-toggle ${attActive ? 'active' : 'inactive'}" data-carrier="att">${attActive ? 'ON' : 'OFF'}</button>
         <div class="mgr-input-wrap">
-          <input type="number" step="0.01" class="mgr-num-input mgr-att-mo" value="${attActive ? (dev.attMO || '') : ''}" ${!attActive ? 'disabled' : ''}>
+          <input type="number" step="0.01" class="mgr-num-input mgr-att-mo" value="${attActive ? (dev.attMO ?? '') : ''}" ${!attActive ? 'disabled' : ''}>
         </div>
       </td>
       <td class="group-att">
@@ -228,7 +248,7 @@ function renderManagerTable() {
       <td class="group-vzw">
         <button type="button" class="mgr-carrier-toggle ${vzwActive ? 'active' : 'inactive'}" data-carrier="vzw">${vzwActive ? 'ON' : 'OFF'}</button>
         <div class="mgr-input-wrap">
-          <input type="number" step="0.01" class="mgr-num-input mgr-vzw-mo" value="${vzwActive ? (dev.vzwMO || '') : ''}" ${!vzwActive ? 'disabled' : ''}>
+          <input type="number" step="0.01" class="mgr-num-input mgr-vzw-mo" value="${vzwActive ? (dev.vzwMO ?? '') : ''}" ${!vzwActive ? 'disabled' : ''}>
         </div>
       </td>
       <td class="group-vzw">
@@ -239,45 +259,46 @@ function renderManagerTable() {
       <td class="group-tmo">
         <button type="button" class="mgr-carrier-toggle ${tmoActive ? 'active' : 'inactive'}" data-carrier="tmo">${tmoActive ? 'ON' : 'OFF'}</button>
         <div class="mgr-input-wrap">
-          <input type="number" step="0.01" class="mgr-num-input mgr-tmo-red" value="${tmoActive ? (dev.tmoMO || '') : ''}" ${!tmoActive ? 'disabled' : ''}>
-          <button type="button" class="mgr-lock-btn ${getLocks(key).tmoRed ? 'locked' : ''}" data-field="tmoRed">🔒</button>
+          <input type="number" step="0.01" class="mgr-num-input mgr-tmo-red" value="${tmoActive ? (dev.tmoMO ?? '') : ''}" ${!tmoActive ? 'disabled' : ''}>
+          <button type="button" class="mgr-lock-btn ${getLocks(key).tmoRed ? 'locked' : ''}" data-field="tmoRed">${lockIconSvg(getLocks(key).tmoRed)}</button>
         </div>
       </td>
       <td class="group-tmo">
         <div class="mgr-input-wrap">
           <input type="number" class="mgr-num-input mgr-tmo-dp" value="${tmoActive ? (dev.tmoDP ?? '') : ''}" ${!tmoActive ? 'disabled' : ''}>
-          <button type="button" class="mgr-lock-btn ${getLocks(key).tmoDp ? 'locked' : ''}" data-field="tmoDp">🔒</button>
+          <button type="button" class="mgr-lock-btn ${getLocks(key).tmoDp ? 'locked' : ''}" data-field="tmoDp">${lockIconSvg(getLocks(key).tmoDp)}</button>
         </div>
       </td>
       <td class="group-tmo">
         <div class="mgr-input-wrap">
           <input type="number" step="0.01" class="mgr-num-input mgr-tmo-mo" value="${tmoActive ? (dev.tmoMOADP ?? '') : ''}" ${!tmoActive ? 'disabled' : ''}>
-          <button type="button" class="mgr-lock-btn ${getLocks(key).tmoMo ? 'locked' : ''}" data-field="tmoMo">🔒</button>
+          <button type="button" class="mgr-lock-btn ${getLocks(key).tmoMo ? 'locked' : ''}" data-field="tmoMo">${lockIconSvg(getLocks(key).tmoMo)}</button>
         </div>
       </td>
       <td class="group-tmo">
         <div class="mgr-input-wrap">
           <input type="number" class="mgr-num-input mgr-tmo-tot" value="${tmoActive ? tmoTot : ''}" ${!tmoActive ? 'disabled' : ''}>
-          <button type="button" class="mgr-lock-btn ${getLocks(key).tmoTot ? 'locked' : ''}" data-field="tmoTot">🔒</button>
+          <button type="button" class="mgr-lock-btn ${getLocks(key).tmoTot ? 'locked' : ''}" data-field="tmoTot">${lockIconSvg(getLocks(key).tmoTot)}</button>
         </div>
-        <span class="mgr-warn-badge" title="T-Mobile math mismatch > $0.24">⚠️</span>
+        ${MGR_ICONS.warn}
       </td>
       <td>
         <button type="button" class="pill-btn btn-secondary btn-bic-toggle" style="padding: 3px 8px; font-size: 0.72rem; width: auto;">Promos</button>
       </td>
       <td>
         <div style="display: flex; gap: 4px; justify-content: center;">
-          <button type="button" class="pill-btn btn-primary btn-row-save" style="padding: 3px 6px; font-size: 0.75rem; width: auto;" title="Save single device">💾</button>
-          <button type="button" class="pill-btn btn-logout btn-row-del" style="padding: 3px 6px; font-size: 0.75rem; width: auto;" title="Delete device">🗑️</button>
+          <button type="button" class="pill-btn btn-primary mgr-action-btn btn-row-save" title="Save single device">${MGR_ICONS.save}</button>
+          <button type="button" class="pill-btn btn-logout mgr-action-btn btn-row-del" title="Delete device">${MGR_ICONS.trash}</button>
         </div>
       </td>
     `;
 
     const bicRow = document.createElement('tr');
     bicRow.className = 'mgr-bic-container';
+    bicRow.dataset.key = key;
     bicRow.innerHTML = `
       <td colspan="11" style="padding: 0;">
-        <div class="mgr-bic-drawer">
+        <div class="mgr-bic-drawer ${openBicKeys.has(key) ? 'open' : ''}">
           <strong>Promotional BICs:</strong>
           <label>ATT BIC ($/mo): <input type="number" step="0.01" class="mgr-bic-att" value="${dev.attBIC ?? ''}" style="width: 55px;"></label>
           <label>VZW BIC ($/mo): <input type="number" step="0.01" class="mgr-bic-vzw" value="${dev.vzwBIC ?? ''}" style="width: 55px;"></label>
@@ -291,10 +312,7 @@ function renderManagerTable() {
     validateTmoMath(row);
   }
 
-  // Column visibility
-  document.querySelectorAll('.group-att').forEach(el => el.style.display = showAtt ? '' : 'none');
-  document.querySelectorAll('.group-vzw').forEach(el => el.style.display = showVzw ? '' : 'none');
-  document.querySelectorAll('.group-tmo').forEach(el => el.style.display = showTmo ? '' : 'none');
+  applyCarrierVisibility();
 }
 
 function parseNumOrNull(val) {
@@ -368,7 +386,9 @@ function renderTraceBar() {
 }
 
 export async function commitCatalog(targetKey = null) {
-  const cfg = getGhConfig();
+  if (isCommitting) return;
+  const rawCfg = getGhConfig();
+  const cfg = { user: (rawCfg.user || '').trim(), repo: (rawCfg.repo || '').trim(), branch: (rawCfg.branch || '').trim() || 'main', path: (rawCfg.path || '').trim().replace(/^\/+/, '') || 'data-stats.json', token: (rawCfg.token || '').trim() };
   if (!cfg.token || !cfg.user || !cfg.repo) {
     const modal = document.getElementById('mgr-settings-modal');
     if (modal) modal.style.display = 'flex';
@@ -384,45 +404,37 @@ export async function commitCatalog(targetKey = null) {
     scrapeRow(k, r, bicDrawer);
   });
 
+  isCommitting = true;
   updateCloudStatus('committing');
 
   try {
-    const branch = cfg.branch || 'main';
-    const path = cfg.path || 'data-stats.json';
-    const getUrl = `https://api.github.com/repos/${cfg.user}/${cfg.repo}/contents/${path}?ref=${branch}`;
-
-    const getRes = await fetch(getUrl, {
-      headers: { 'Authorization': `token ${cfg.token}` }
-    });
-    if (!getRes.ok) throw new Error(`Fetch failed: ${getRes.statusText}`);
-    const getData = await getRes.json();
-    const sha = getData.sha;
-
-    // Alphabetical sort by name
+    const baseUrl = `https://api.github.com/repos/${cfg.user}/${cfg.repo}/contents/${cfg.path}`;
+    const authHeaders = { 'Authorization': `Bearer ${cfg.token}`, 'Accept': 'application/vnd.github+json' };
+    const fetchSha = async () => {
+      const res = await fetch(`${baseUrl}?ref=${encodeURIComponent(cfg.branch)}`, { headers: authHeaders, cache: 'no-store' });
+      if (!res.ok) {
+        const e = await res.json().catch(() => ({}));
+        throw new Error(`Fetch SHA failed (${res.status}): ${e.message || res.statusText || 'Request failed'}`);
+      }
+      return (await res.json()).sha;
+    };
+    const src = targetKey && workingCatalog[targetKey] ? { ...originalCatalog, [targetKey]: workingCatalog[targetKey] } : workingCatalog;
     const sorted = {};
-    Object.keys(workingCatalog)
-      .sort((a, b) => (workingCatalog[a].name || '').localeCompare(workingCatalog[b].name || ''))
-      .forEach(k => sorted[k] = workingCatalog[k]);
-
-    const payload = { ping: "working properly", devices: sorted };
-    const jsonStr = JSON.stringify(payload, null, 2);
-    const content = btoa(unescape(encodeURIComponent(jsonStr)));
-
-    const putRes = await fetch(`https://api.github.com/repos/${cfg.user}/${cfg.repo}/contents/${path}`, {
+    Object.keys(src).sort((a, b) => (src[a].name || '').localeCompare(src[b].name || '')).forEach(k => sorted[k] = src[k]);
+    const content = btoa(unescape(encodeURIComponent(JSON.stringify({ ping: "working properly", devices: sorted }, null, 2))));
+    const msg = targetKey ? `Update ${workingCatalog[targetKey]?.name || targetKey} [Crimson]` : `Update catalog (${dirtyKeys.size} devices) [Crimson]`;
+    const sendPut = (sha) => fetch(baseUrl, {
       method: 'PUT',
-      headers: {
-        'Authorization': `token ${cfg.token}`,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        message: targetKey ? `Update ${workingCatalog[targetKey]?.name || targetKey} [Crimson]` : `Update catalog (${dirtyKeys.size} devices) [Crimson]`,
-        content: content,
-        sha: sha,
-        branch: branch
-      })
+      headers: { ...authHeaders, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: msg, content, sha, branch: cfg.branch })
     });
-
-    if (!putRes.ok) throw new Error(`Commit failed: ${putRes.statusText}`);
+    let sha = await fetchSha();
+    let putRes = await sendPut(sha);
+    if (putRes.status === 409) { sha = await fetchSha(); putRes = await sendPut(sha); }
+    if (!putRes.ok) {
+      const e = await putRes.json().catch(() => ({}));
+      throw new Error(`Commit failed (${putRes.status}): ${e.message || putRes.statusText || 'Request failed'}`);
+    }
     const putData = await putRes.json();
     const commitSha = putData?.commit?.sha || sha;
     const commitUrl = `https://github.com/${cfg.user}/${cfg.repo}/commit/${commitSha}`;
@@ -435,8 +447,12 @@ export async function commitCatalog(targetKey = null) {
 
     // Instant In-Memory Cross-Module Sync
     const newCatalog = { ping: "working properly", devices: sorted };
-    _setCachedCatalog(newCatalog);
-    _updatePrintCatalogCache(newCatalog);
+    try {
+      _setCachedCatalog(newCatalog);
+      _updatePrintCatalogCache(newCatalog);
+    } catch (syncErr) {
+      console.warn('Post-commit cache sync warning:', syncErr);
+    }
     originalCatalog = JSON.parse(JSON.stringify(sorted));
 
     if (targetKey) dirtyKeys.delete(targetKey);
@@ -451,6 +467,8 @@ export async function commitCatalog(targetKey = null) {
   } catch (err) {
     updateCloudStatus('error');
     alert(`GitHub Commit Error: ${err.message}`);
+  } finally {
+    isCommitting = false;
   }
 }
 
@@ -470,6 +488,7 @@ export async function openManagerView() {
     workingCatalog = JSON.parse(JSON.stringify(stats.devices || {}));
     dirtyKeys.clear();
     rowLocks.clear();
+    openBicKeys.clear();
     updateCloudStatus();
     renderTraceBar();
     renderManagerTable();
@@ -545,9 +564,12 @@ export function initManagerEngine({ fetchCatalog, setCachedCatalog, updatePrintC
   const table = document.getElementById('mgr-table');
   if (table) {
     table.addEventListener('input', (e) => {
-      const row = e.target.closest('tr');
-      if (!row || !row.dataset.key) return;
-      const key = row.dataset.key;
+      const tr = e.target.closest('tr');
+      if (!tr || !tr.dataset.key) return;
+      const key = tr.dataset.key;
+      const row = tr.classList.contains('mgr-bic-container') ? tr.previousElementSibling : tr;
+      if (!row) return;
+      const bicDrawer = tr.classList.contains('mgr-bic-container') ? tr.querySelector('.mgr-bic-drawer') : row.nextElementSibling?.querySelector('.mgr-bic-drawer');
       dirtyKeys.add(key);
       updateCloudStatus();
 
@@ -573,6 +595,7 @@ export function initManagerEngine({ fetchCatalog, setCachedCatalog, updatePrintC
       } else if (t.classList.contains('mgr-tmo-mo')) {
         solveTmoRow(row, key, 'mo');
       }
+      scrapeRow(key, row, bicDrawer);
     });
 
     table.addEventListener('click', (e) => {
@@ -581,11 +604,13 @@ export function initManagerEngine({ fetchCatalog, setCachedCatalog, updatePrintC
       const key = row.dataset.key;
 
       // Lock buttons
-      if (e.target.classList.contains('mgr-lock-btn')) {
-        const field = e.target.dataset.field;
+      const lockBtn = e.target.closest('.mgr-lock-btn');
+      if (lockBtn) {
+        const field = lockBtn.dataset.field;
         const locks = getLocks(key);
         locks[field] = !locks[field];
-        e.target.classList.toggle('locked', locks[field]);
+        lockBtn.classList.toggle('locked', locks[field]);
+        lockBtn.innerHTML = lockIconSvg(locks[field]);
         return;
       }
 
@@ -613,27 +638,33 @@ export function initManagerEngine({ fetchCatalog, setCachedCatalog, updatePrintC
             if (inp) { inp.disabled = isActive; if (isActive) inp.value = ''; }
           });
         }
+        scrapeRow(key, row, row.nextElementSibling?.querySelector('.mgr-bic-drawer'));
         return;
       }
 
       // BIC promo toggle
-      if (e.target.classList.contains('btn-bic-toggle')) {
+      if (e.target.closest('.btn-bic-toggle')) {
         const bicRow = row.nextElementSibling;
         const drawer = bicRow?.querySelector('.mgr-bic-drawer');
-        if (drawer) drawer.classList.toggle('open');
+        if (drawer) {
+          const isOpen = drawer.classList.toggle('open');
+          if (isOpen) openBicKeys.add(key);
+          else openBicKeys.delete(key);
+        }
         return;
       }
 
       // Single row save
-      if (e.target.classList.contains('btn-row-save')) {
+      if (e.target.closest('.btn-row-save')) {
         commitCatalog(key);
         return;
       }
 
       // Delete row
-      if (e.target.classList.contains('btn-row-del')) {
+      if (e.target.closest('.btn-row-del')) {
         if (confirm(`Delete ${workingCatalog[key]?.name || key} from catalog?`)) {
           delete workingCatalog[key];
+          openBicKeys.delete(key);
           dirtyKeys.add(key);
           updateCloudStatus();
           renderManagerTable();
@@ -645,9 +676,9 @@ export function initManagerEngine({ fetchCatalog, setCachedCatalog, updatePrintC
 
   // Filters & Search
   document.getElementById('mgr-search')?.addEventListener('input', renderManagerTable);
-  document.getElementById('mgr-filter-att')?.addEventListener('change', renderManagerTable);
-  document.getElementById('mgr-filter-vzw')?.addEventListener('change', renderManagerTable);
-  document.getElementById('mgr-filter-tmo')?.addEventListener('change', renderManagerTable);
+  document.getElementById('mgr-filter-att')?.addEventListener('change', applyCarrierVisibility);
+  document.getElementById('mgr-filter-vzw')?.addEventListener('change', applyCarrierVisibility);
+  document.getElementById('mgr-filter-tmo')?.addEventListener('change', applyCarrierVisibility);
 
   // Status & Settings Modal
   document.getElementById('btn-cloud-status')?.addEventListener('click', () => {

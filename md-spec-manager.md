@@ -16,10 +16,14 @@
 * **Direct Commit API:** Overwrites `data-stats.json` directly via  
   `PUT https://api.github.com/repos/{owner}/{repo}/contents/data-stats.json`.  
 * **Authentication:** Authenticates with GitHub fine-grained PAT stored  
-  in `localStorage['crimson_gh_config']` (`{ owner, repo, branch, token }`).  
-  UI renders token as password input; Base64-obfuscated in storage.  
-* **Sequence:** (1) GET current `sha` and ref -> (2) Canonical alphabetical  
-  sort by `dev.name` -> (3) Safe Base64 encoding -> (4) PUT commit payload.  
+  in `localStorage['crimson_gh_config']` (`{ user, repo, branch, path, token }`).  
+  UI renders token as password input.  
+* **Sequence:** Single-flight commit guard -> (1) cache-busted (`cache: 'no-store'`)  
+  GET current `sha` and ref -> (2) Canonical alphabetical sort by `dev.name`  
+  (merging `targetKey` onto `originalCatalog` for single-row save, or full  
+  `workingCatalog` for bulk publish) -> (3) Safe Base64 encoding -> (4) PUT  
+  commit payload with automatic single `409` SHA-conflict retry and explicit  
+  HTTP status + GitHub API message error reporting.  
 * **Cloud Status Pill:** M3 capsule indicator with clean inline SVGs:  
   Connect GitHub (missing PAT) -> Synced (idle) -> [N] Pending (dirty rows) ->  
   Committing... -> Committed (4s auto-fade). Clicking pill opens settings  
@@ -43,11 +47,17 @@
   default zero when active; toggled off states are guaranteed pure `null`.  
 * **BIC Drawer & Add Device:** Expandable row drawer exposes `attBIC`, `vzwBIC`,  
   and `tmoBIC`. Add Device modal slugifies name into key and initializes defaults.  
+* **Real-Time State Sync & Non-Destructive Filtering:** All input, carrier  
+  toggle, and BIC drawer edits sync immediately into `workingCatalog`; carrier  
+  filter checkboxes toggle column visibility without rebuilding DOM rows, and  
+  expanded BIC drawer state persists across search re-renders.  
 
 ---
 
 ### 4. MATH LOGIC & 4-WAY LOCK SOLVER
 * **AT&T / Verizon (36 mo):** Total is anchor ($Total = MO \times 36$, $MO = Total / 36$).  
-* **T-Mobile (24 mo):** $Total = DP + (MOADP \times 24)$, $MO = Total / 24$.  
-* **Locks:** 🔒/🔓 buttons lock fields during editing to solve counterpart.  
-* **Validation:** Amber alert icon triggers if $|Total - (DP + (MOADP \times 24))| > 0.24$.
+* **T-Mobile (24 mo):** `TMO (No Downpayment)` maps to `tmoMO` ($MO = Total / 24$);  
+  `TMO MOADP` maps to `tmoMOADP` ($Total = DP + (MOADP \times 24)$).  
+* **Locks & Row Controls:** Custom inline SVG padlock buttons lock fields  
+  during editing to solve counterparts; row save/delete actions use inline SVGs.  
+* **Validation:** Custom inline SVG amber alert icon triggers if $|Total - (DP + (MOADP \times 24))| > 0.24$.
