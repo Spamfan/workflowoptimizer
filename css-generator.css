@@ -1,4 +1,4 @@
-/* Prototype Crimson - css-generator.css v0.1.0 */
+/* Prototype Crimson - css-generator.css v0.1.1 */
 
 /* --- GENERATOR VIEW & 2-UP SHEET OVERLAY --- */
 #generator-view {
@@ -331,10 +331,10 @@
 
 .gen-carrier-mask {
   position: absolute;
-  top: 25.5%;
+  top: 24.4%;
   left: 0;
   width: 100%;
-  height: 24.5%;
+  height: 24.8%;
   background-color: #ffffff;
   z-index: 5;
   pointer-events: none;
@@ -396,12 +396,25 @@
   text-align: center;
 }
 
+.gen-extra-lines {
+  position: absolute; top: 4.95%; left: 37.60%; max-width: 37.5%; z-index: 10;
+  display: flex; flex-direction: column; gap: 0.20cqi;
+  font-family: Arial, Helvetica, sans-serif; font-size: 1.22cqi; font-weight: 700;
+  color: #000000; line-height: 1.08; pointer-events: none;
+}
+
 #ov-passcode {
   top: 3.50%;
   left: 74.00%;
   font-size: 2.00cqi;
   transform: translateY(-50%);
   display: none;
+}
+
+.gen-extra-line-row {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 #ov-plan {
@@ -489,25 +502,26 @@
 
 .ov-autopay-callout {
   position: absolute;
-  top: 6.80%;
-  left: 67.50%;
-  transform: translateX(-50%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.15cqi;
+  top: 8.55%;
+  left: 33.80%;
+  display: inline-flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 0.35cqi;
   font-family: Arial, Helvetica, sans-serif;
   font-size: 1.55cqi;
   font-weight: 600;
   color: #000000;
-  line-height: 1.05;
+  line-height: 1;
   white-space: nowrap;
 }
 
 .ov-autopay-arrow {
-  width: 1.70cqi;
-  height: 2.25cqi;
+  width: 9.80cqi;
+  height: 2.15cqi;
+  margin-top: 0.20cqi;
   display: block;
+  flex-shrink: 0;
 }
 
 #ov-reimbursed {
@@ -596,6 +610,13 @@
   transform: translate(-50%, -50%);
   text-align: center;
 }
+
+#btn-gen-reset { display: inline-flex; align-items: center; gap: 6px; }
+.gen-reset-icon { width: 15px; height: 15px; flex-shrink: 0; }
+.gen-reset-card { background: #ffffff; border-radius: 16px; padding: 22px 24px; max-width: 380px; width: calc(100% - 32px); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22); text-align: center; }
+.gen-reset-title { margin: 0 0 8px; font-size: 1.08rem; font-weight: 700; color: var(--text-main); }
+.gen-reset-desc { margin: 0; font-size: 0.9rem; color: var(--text-sub); line-height: 1.4; }
+.gen-reset-actions { display: flex; justify-content: center; gap: 10px; margin-top: 18px; }
 
 @media print {
   body.printing-generator #top-left-controls,

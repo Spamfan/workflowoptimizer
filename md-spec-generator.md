@@ -1,6 +1,6 @@
 # BILL GENERATOR SPECIFICATION
 ### Subsystem: `js-generator.js`
-### Document Version: `v0.1.12`
+### Document Version: `v0.1.13`
 
 ---
 
@@ -19,8 +19,9 @@
   * The customer PIN / Passcode must NEVER be entered into UI inputs, DOM attributes, state objects, or browser storage.
   * The digital interface omits the field entirely; the physical print output renders an untouched underline designated strictly for customer manual pen-entry.
 * **PII & Storage Policy:**
-  * Customer Name and Phone Number remain ephemeral to the active session.
-  * Non-PII configuration defaults (Carrier, State, Autopay instrument, Due date days) persist in state and local storage.
+  * Active `genState` (quote fields, customer names, phone numbers, and configuration) persists in `localStorage` (`crimson_gen_state_v1`) with a rolling 60-minute TTL (`lastUpdated` refreshed on user edits).
+  * Snapshots older than 60 minutes auto-expire and clear back to defaults on load or view re-entry.
+  * `Reset all` opens a confirmation modal allowing reps to clear the active 60-minute session between customers while preserving catalog recents.
 
 ---
 
@@ -50,6 +51,7 @@
   * `ov-num-area`: `top: 3.50%; left: 40.40%; font-size: 2.00cqi; transform: translate(-50%, -50%);`
   * `ov-num-prefix`: `top: 3.50%; left: 48.00%; font-size: 2.00cqi; transform: translate(-50%, -50%);`
   * `ov-num-line`: `top: 3.50%; left: 57.00%; font-size: 2.00cqi; transform: translate(-50%, -50%);`
+* `extraLines` (`ov-extra-lines`): `top: 4.95%; left: 37.60%; max-width: 37.5%; font-size: 1.22cqi;` — renders Lines 2–4 below `Your Number` (`+ Name: XXX-XXX-XXXX`, or partial `+ Name` / `+ XXX-XXX-XXXX`; blank lines skipped; Lines 5–6 omitted from sheet overlay while retained in totals).
 * `planCost` (`ov-plan`): `top: 7.20%; left: 16.30%; font-size: 2.00cqi; transform: translate(-50%, -50%);`
 * `deviceNet` (`ov-device`): `top: 7.30%; left: 26.00%; font-size: 2.00cqi; transform: translate(-50%, -50%);`
 * `taxes` (`ov-taxes`): `top: 7.30%; left: 35.40%; font-size: 2.00cqi; transform: translate(-50%, -50%);`
@@ -72,7 +74,7 @@
   * Active when `No autopay` (any carrier) or `Paying cash in person` (TMO) is selected.
   * `.ov-autopay-strike-line1`: `top: 11.20%; left: 4.20%; width: 90.80%;` across pre-printed AutoPay line 1.
   * `.ov-autopay-strike-line2`: `top: 14.05%; left: 4.20%; width: 38.20%;` across `[AUTOPAY LABEL] and paperless billing to email.` (stops before `"First bill is due in..."`).
-  * `.ov-autopay-callout`: `top: 6.80%; left: 67.50%;` centered above `"set up"`, rendering `"optional $N discount"` (`N = surchargePerLine * lineCount`) with an inline SVG downward arrow (`↓`).
+  * `.ov-autopay-callout`: `top: 8.55%; left: 33.80%;` right of `TAXES/FEES`, rendering an inline SVG left-elbow downward arrow pointing after `"BY END OF TOMORROW,"` beside `"(Optional $N Discount)"` (`N = surchargePerLine * lineCount`).
 * **Catalog Device Picker & `localStorage` Recents:**
   * Reads `data-stats.json` alphabetically by `name`: ATT uses `attMO !== null`; VZW uses `vzwMO !== null`; TMO filters `tmoMOADP !== null || tmoMO !== null` and strictly reads `tmoMOADP` (`null`/`0` → `0`, no fallback to `tmoMO`, ignores `tmoDP`).
   * Searchable combobox matches `name` and `abbr` (max 10 results); empty query shows up to 3 carrier recents (`crimson_gen_recent_devices_v1`) + `None` (or first 10 alphabetical + `None`).
@@ -83,7 +85,7 @@
 
 ### 5. SECTION SUPPRESSION & MASKING OVERRIDES
 * **Layer Z-Stack:** `doc-generator-back.png` (`z-index: 1`, full 8.5x11 base), `#gen-preview-mask` (`z-index: 5`), `.gen-overlay-item` (`z-index: 10`).
-* **Default Suppression:** For `vzw` and `tmo`, a solid white masking rectangle (`#ffffff`) covers top-sheet Y: 25.5% to 50.0%, concealing notices and comparison circles.
+* **Default Suppression:** For `vzw` and `tmo`, a solid white masking rectangle (`#ffffff`, `top: 24.4%; height: 24.8%;`) covers top-sheet Y: 24.4% to 49.2%, concealing notices and comparison circles without clipping the dashed cut line.
 * **Manual Override Toggle:** A "White-out bill notices?" checkbox (`maskNotices`) allows unmasking VZW and TMO sections. When unchecked, the white mask hides, allowing reps to handwrite on the raw pre-printed lines.
 * **AT&T Visibility:** Always shows the full notice and calculation overlays.
 
@@ -101,7 +103,7 @@
   * `nonReimbursedActual = Math.max(0, actFeeCharged - actFeeReimbursed) + Math.max(0, apyDelayCharged - apyDelayReimbursed) + Math.max(0, otherNonReimbursed)`.
   * `bill1Actual = Math.ceil(monthlyTotal + reimbursedActual + nonReimbursedActual)`; `carrierBill1 = ${bill1Actual} ✓`.
   * `bill2Actual`–`bill4Actual`: `${monthlyTotal}-X`; `carrierSubsequent = Math.ceil(monthlyTotal + totalDeviceDiscount + apyDelayReimbursed)`.
-* **`Reset` Behavior:** Restores default 1-line `att` state, clears Line 1 Name/Number and all override locks, and preserves `localStorage` recent devices and recent BICs.
+* **`Reset all` Behavior:** Top-left caution button triggers a 4-way dismissible confirmation modal (`Cancel`, backdrop, `Escape`, browser Back/`popstate`). Confirming restores default 1-line `att` state, clears `crimson_gen_state_v1`, and preserves `localStorage` recent devices and recent BICs.
 
 ---
 
@@ -119,4 +121,4 @@
 ### 8. INTEGRATION BOUNDARIES & CACHE BUSTING
 * **Module Ownership:** `js-generator.js` self-mounts `#generator-view` during `initGeneratorEngine({ fetchCatalog })`, manages multi-line state, catalog/BIC recents, pricing math, and sheet overlay rendering, and receives `fetchCatalog` from `js-app.js`.
 * **Document Engine Handoff:** Dispatches print jobs directly via `window.print()`.
-* **Cache Busting:** Central registry `versions.json` pins module and stylesheet query strings (`js-generator.js` `v0.1.7`, `css-core.css` `v0.1.0`, `css-generator.css` `v0.1.0`); `js-generator.js` dynamically pins `doc-generator-back.png?v=${GENERATOR_VERSION}`.
+* **Cache Busting:** Central registry `versions.json` pins module and stylesheet query strings (`js-generator.js` `v0.1.8`, `css-core.css` `v0.1.0`, `css-generator.css` `v0.1.1`); `js-generator.js` dynamically pins `doc-generator-back.png?v=${GENERATOR_VERSION}`.

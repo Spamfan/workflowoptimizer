@@ -1,12 +1,12 @@
-// Prototype Crimson - js-generator.js (v0.1.7)
+// Prototype Crimson - js-generator.js (v0.1.8)
 // Customer Quote & 2-Up Take Home Sheet Generator Engine
 
-export const GENERATOR_VERSION = "v0.1.7";
+export const GENERATOR_VERSION = "v0.1.8";
 const MAX_LINES = 6;
 
 const GEN_HEAD_HTML = `<div id="generator-view" style="display: none;">
   <div class="gen-controls-bar">
-    <div class="gen-controls-left"><button id="btn-gen-reset" class="pill-btn btn-reset-caution" type="button" title="Reset fields to defaults">Reset</button></div>
+    <div class="gen-controls-left"><button id="btn-gen-reset" class="pill-btn btn-reset-caution" type="button" title="Reset fields to defaults"><svg class="gen-reset-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><polyline points="3 3 3 8 8 8"></polyline></svg><span>Reset all</span></button></div>
     <div class="gen-carrier-selector"><button type="button" class="gen-carrier-pill active" data-carrier="att">ATT</button><button type="button" class="gen-carrier-pill" data-carrier="vzw">VZW</button><button type="button" class="gen-carrier-pill" data-carrier="tmo">TMO</button></div>
     <div class="gen-controls-right"><button id="btn-gen-print" class="pill-btn btn-primary btn-print-sheet" type="button">Print Sheet</button></div>
   </div>
@@ -39,9 +39,10 @@ const GEN_STAGE_HTML = `<div class="gen-preview-pane"><div id="gen-paper-stage" 
       <div id="gen-preview-mask" class="gen-carrier-mask" style="display: none;"></div>
       <div class="gen-overlay-item ov-carrier" id="ov-carrier">AT&T</div><div class="gen-overlay-item ov-name" id="ov-name"></div>
       <div class="gen-overlay-item ov-num-area" id="ov-num-area"></div><div class="gen-overlay-item ov-num-prefix" id="ov-num-prefix"></div><div class="gen-overlay-item ov-num-line" id="ov-num-line"></div><div class="gen-overlay-item ov-passcode" id="ov-passcode"></div>
+      <div id="ov-extra-lines" class="gen-extra-lines"></div>
       <div class="gen-overlay-item ov-plan" id="ov-plan">50</div><div class="gen-overlay-item ov-device" id="ov-device">N/A</div><div class="gen-overlay-item ov-taxes" id="ov-taxes">8.00</div><div class="gen-overlay-item ov-monthly" id="ov-monthly">58</div><div class="gen-overlay-item ov-term" id="ov-term">3</div>
       <div class="gen-overlay-item ov-autopay" id="ov-autopay">CHECKING ACCT</div><div class="gen-overlay-item ov-duedate" id="ov-duedate">20</div>
-      <div id="ov-autopay-strike-wrap" class="gen-autopay-strike-wrap" style="display: none;"><div class="ov-autopay-callout"><span id="ov-autopay-callout-text">optional $10 discount</span><svg class="ov-autopay-arrow" viewBox="0 0 16 20" fill="none" stroke="#000000" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="1" x2="8" y2="17"></line><polyline points="3 12 8 18 13 12"></polyline></svg></div><div class="ov-autopay-strike-line1"></div><div class="ov-autopay-strike-line2"></div></div>`;
+      <div id="ov-autopay-strike-wrap" class="gen-autopay-strike-wrap" style="display: none;"><div class="ov-autopay-callout"><svg class="ov-autopay-arrow" viewBox="0 0 100 22" fill="none" stroke="#000000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="99 4 6 4 6 20"></polyline><polyline points="2 15 6 21 10 15"></polyline></svg><span id="ov-autopay-callout-text">(Optional $10 Discount)</span></div><div class="ov-autopay-strike-line1"></div><div class="ov-autopay-strike-line2"></div></div>`;
 
 const GEN_ATT_OVERLAYS_HTML = `<div class="gen-overlay-item ov-reimbursed gen-att-only" id="ov-reimbursed">45</div><div class="gen-overlay-item ov-nonreimbursed gen-att-only" id="ov-nonreimbursed">N/A</div>
       <div class="gen-overlay-item ov-bill1-actual gen-att-only" id="ov-bill1-actual">103</div><div class="gen-overlay-item ov-bill2-actual gen-att-only" id="ov-bill2-actual">58<sup>-X</sup></div><div class="gen-overlay-item ov-bill3-actual gen-att-only" id="ov-bill3-actual">58<sup>-X</sup></div><div class="gen-overlay-item ov-bill4-actual gen-att-only" id="ov-bill4-actual">58<sup>-X</sup></div>
@@ -50,11 +51,17 @@ const GEN_ATT_OVERLAYS_HTML = `<div class="gen-overlay-item ov-reimbursed gen-at
 
 function mountGeneratorDOM() {
   if (!document.getElementById('generator-view')) {
-    document.body.insertAdjacentHTML('beforeend', GEN_HEAD_HTML + GEN_SETTINGS_HTML + GEN_REIMB_HTML + GEN_STAGE_HTML + GEN_ATT_OVERLAYS_HTML);
+    document.body.insertAdjacentHTML('beforeend', GEN_HEAD_HTML + GEN_SETTINGS_HTML + GEN_REIMB_HTML + GEN_STAGE_HTML + GEN_ATT_OVERLAYS_HTML +
+      `<div id="gen-reset-modal" class="modal-overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="gen-reset-modal-title"><div class="gen-reset-card"><h3 id="gen-reset-modal-title" class="gen-reset-title">Reset all generator fields?</h3><p class="gen-reset-desc">This clears the current quote and your 60-minute saved session back to defaults. Saved recent devices and BICs will be kept.</p><div class="gen-reset-actions"><button type="button" id="btn-gen-reset-cancel" class="pill-btn">Cancel</button><button type="button" id="btn-gen-reset-confirm" class="pill-btn btn-reset-caution">Reset all</button></div></div></div>`);
   }
 }
 const STORAGE_KEY_RECENT_DEVICES = 'crimson_gen_recent_devices_v1';
 const STORAGE_KEY_RECENT_BICS = 'crimson_gen_recent_bics_v1';
+const STORAGE_KEY_STATE = 'crimson_gen_state_v1';
+const STATE_TTL_MS = 60 * 60 * 1000;
+let engineInitialized = false;
+let resetModalOpen = false;
+let lastActivityAt = 0;
 
 const STATE_TAX_DEFAULTS = {
   NH: 8.00,
@@ -169,6 +176,34 @@ function readStore(key) {
 function writeStore(key, obj) {
   try { localStorage.setItem(key, JSON.stringify(obj)); } catch {}
 }
+function saveGeneratorState() { lastActivityAt = Date.now(); writeStore(STORAGE_KEY_STATE, { savedAt: lastActivityAt, state: genState }); }
+function clearGeneratorState() { lastActivityAt = 0; try { localStorage.removeItem(STORAGE_KEY_STATE); } catch {} }
+function loadGeneratorState() {
+  const raw = readStore(STORAGE_KEY_STATE);
+  const savedAt = Number(raw.savedAt), st = raw.state;
+  if (!Number.isFinite(savedAt) || Date.now() - savedAt > STATE_TTL_MS || !st || !Array.isArray(st.lines) || !st.lines.length) {
+    if (raw && raw.savedAt !== undefined) clearGeneratorState();
+    return false;
+  }
+  const carrier = CARRIER_PROFILES[st.carrier] ? st.carrier : 'att';
+  const taxDef = STATE_TAX_DEFAULTS[st.state] ?? STATE_TAX_DEFAULTS.NH;
+  const defAp = CARRIER_PROFILES[carrier].defaultAutopay;
+  Object.assign(genState, {
+    carrier, state: STATE_TAX_DEFAULTS[st.state] !== undefined ? st.state : 'NH',
+    autopayType: AUTOPAY_MATRIX[carrier][st.autopayType] ? st.autopayType : defAp,
+    autopayMethod: typeof st.autopayMethod === 'string' ? st.autopayMethod : AUTOPAY_MATRIX[carrier][defAp].sheetLabel,
+    term: ['3', '2', 'N/A'].includes(st.term) ? st.term : CARRIER_PROFILES[carrier].term,
+    dueDateDays: Number.isFinite(st.dueDateDays) ? st.dueDateDays : CARRIER_PROFILES[carrier].dueDate,
+    maskNotices: Boolean(st.maskNotices), otherNonReimbursed: Number(st.otherNonReimbursed) || 0,
+    actFeeCharged: Number(st.actFeeCharged) || 0, actFeeReimbursed: Number(st.actFeeReimbursed) || 0,
+    actFeeChargedCustom: Boolean(st.actFeeChargedCustom), actFeeReimbursedCustom: Boolean(st.actFeeReimbursedCustom),
+    apyDelayCharged: Number(st.apyDelayCharged) || 0, apyDelayReimbursed: Number(st.apyDelayReimbursed) || 0,
+    apyDelayChargedCustom: Boolean(st.apyDelayChargedCustom), apyDelayReimbursedCustom: Boolean(st.apyDelayReimbursedCustom),
+    lines: st.lines.slice(0, MAX_LINES).map(l => ({ ...createLine(carrier, taxDef), ...l }))
+  });
+  lastActivityAt = savedAt;
+  return true;
+}
 
 function getRecentDeviceIds(carrier) {
   const data = readStore(STORAGE_KEY_RECENT_DEVICES);
@@ -282,7 +317,7 @@ export function calculateBill() {
   };
 }
 
-export function updatePreview() {
+export function updatePreview({ skipSave = false } = {}) {
   const calc = calculateBill();
   const line1 = genState.lines[0] || createLine(genState.carrier);
 
@@ -329,6 +364,14 @@ export function updatePreview() {
   setEl('ov-num-area', digits.length >= 3 ? digits.slice(0, 3) : digits);
   setEl('ov-num-prefix', digits.length > 3 ? digits.slice(3, 6) : '');
   setEl('ov-num-line', digits.length > 6 ? digits.slice(6, 10) : '');
+  const extraHtml = genState.lines.slice(1, 4).map(l => {
+    const nm = (l.name || '').trim();
+    const d = (l.phoneNumber || '').replace(/\D/g, '').slice(0, 10);
+    const ph = d.length > 6 ? `${d.slice(0, 3)}-${d.slice(3, 6)}-${d.slice(6)}` : (d.length > 3 ? `${d.slice(0, 3)}-${d.slice(3)}` : d);
+    if (!nm && !ph) return '';
+    return `<div class="gen-extra-line-row">+ ${escHtml(nm && ph ? `${nm}: ${ph}` : (nm || ph))}</div>`;
+  }).join('');
+  setEl('ov-extra-lines', extraHtml);
 
   setEl('ov-plan', calc.totalPlan > 0 ? formatMoneyTrim(calc.totalPlan) : '0');
   setEl('ov-device', calc.totalDeviceNet > 0 ? calc.totalDeviceNet.toFixed(2) : 'N/A');
@@ -342,7 +385,7 @@ export function updatePreview() {
   if (strikeWrap) {
     strikeWrap.style.display = calc.autopayStrikeActive ? 'block' : 'none';
     const calloutEl = document.getElementById('ov-autopay-callout-text');
-    if (calloutEl) calloutEl.textContent = `optional $${formatMoneyTrim(calc.autopayDiscountTotal)} discount`;
+    if (calloutEl) calloutEl.textContent = `(Optional ${formatMoneyTrim(calc.autopayDiscountTotal)} Discount)`;
   }
 
   if (genState.carrier === 'att') {
@@ -357,6 +400,7 @@ export function updatePreview() {
     setEl('ov-bill3-carrier', `${calc.carrierSubsequent}`);
     setEl('ov-bill4-carrier', `${calc.carrierSubsequent}`);
   }
+  if (engineInitialized && !skipSave) saveGeneratorState();
 }
 
 function buildCreditOptionsHtml(carrier, line) {
@@ -511,7 +555,8 @@ export function resetGenerator() {
   recalcDerivedDefaults();
   renderLinesUI();
   syncInputsFromState();
-  updatePreview();
+  updatePreview({ skipSave: true });
+  clearGeneratorState();
 }
 
 function syncInputsFromState() {
@@ -681,10 +726,29 @@ function bindLineContainerEvents() {
   });
 }
 
+function openResetModal() {
+  const m = document.getElementById('gen-reset-modal');
+  if (!m || resetModalOpen) return;
+  resetModalOpen = true; m.style.display = 'flex';
+  try { history.pushState({ genModal: 'reset' }, ''); } catch {}
+}
+function closeResetModal({ fromPopstate = false } = {}) {
+  if (!resetModalOpen) return;
+  resetModalOpen = false;
+  const m = document.getElementById('gen-reset-modal');
+  if (m) m.style.display = 'none';
+  if (!fromPopstate && history.state?.genModal === 'reset') { try { history.back(); } catch {} }
+}
 export function initGeneratorEngine({ fetchCatalog } = {}) {
   mountGeneratorDOM();
   if (typeof fetchCatalog === 'function') catalogFetcher = fetchCatalog;
   ensureCatalogLoaded();
+  if (engineInitialized) {
+    if (lastActivityAt > 0 && Date.now() - lastActivityAt > STATE_TTL_MS) resetGenerator();
+    else { syncInputsFromState(); updatePreview({ skipSave: true }); }
+    return;
+  }
+  const restored = loadGeneratorState();
   const bindInput = (id, eventName, handler) => {
     const el = document.getElementById(id);
     if (el) el.addEventListener(eventName, handler);
@@ -715,15 +779,25 @@ export function initGeneratorEngine({ fetchCatalog } = {}) {
   bindInput('gen-input-nonreimbursed', 'input', (e) => { genState.otherNonReimbursed = parseFloat(e.target.value) || 0; updatePreview(); });
 
   bindInput('btn-gen-print', 'click', printGeneratorSheet);
-  bindInput('btn-gen-reset', 'click', resetGenerator);
+  bindInput('btn-gen-reset', 'click', openResetModal);
+  bindInput('btn-gen-reset-cancel', 'click', () => closeResetModal());
+  bindInput('btn-gen-reset-confirm', 'click', () => { closeResetModal(); resetGenerator(); });
+  bindInput('gen-reset-modal', 'click', (e) => { if (e.target.id === 'gen-reset-modal') closeResetModal(); });
 
   document.addEventListener('mousedown', (e) => {
     if (!e.target.closest('.gen-combobox-wrap')) closeAllComboboxes(true);
   });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && resetModalOpen) closeResetModal();
+  });
+  window.addEventListener('popstate', () => {
+    if (resetModalOpen) closeResetModal({ fromPopstate: true });
+  });
 
   bindLineContainerEvents();
-  recalcDerivedDefaults();
+  if (!restored) recalcDerivedDefaults();
   renderLinesUI();
   syncInputsFromState();
-  updatePreview();
+  updatePreview({ skipSave: true });
+  engineInitialized = true;
 }

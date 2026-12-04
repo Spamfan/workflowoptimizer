@@ -1,6 +1,6 @@
 # WORKFLOW OPTIMIZER (WFO)
 ### Prototype Crimson
-### Living Design Document (LDD) V43
+### Living Design Document (LDD) V44
 
 ---
 
@@ -245,7 +245,7 @@ Replace with
 * **App (Prototype Crimson):** `v0.1.41`  
 * **`css-core.css`:** `v0.1.0`  
 * **`css-docs.css`:** `v0.1.0`  
-* **`css-generator.css`:** `v0.1.0`  
+* **`css-generator.css`:** `v0.1.1`  
 * **`css-manager.css`:** `v0.1.0`  
 * **`css-print.css`:** `v0.1.0`  
 * **`css-scanner.css`:** `v0.1.0`  
@@ -253,7 +253,7 @@ Replace with
 * **`js-app.js`:** `v0.1.41`  
 * **`js-auth.js`:** `v0.1.2`  
 * **`js-docs.js`:** `v0.1.7`  
-* **`js-generator.js`:** `v0.1.7`  
+* **`js-generator.js`:** `v0.1.8`  
 * **`js-manager.js`:** `v0.1.4`  
 * **`js-print.js`:** `v0.1.22`  
 
