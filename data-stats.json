@@ -196,7 +196,7 @@
     "galaxys25plus5g": {
       "name": "Galaxy S25 Plus 5G",
       "abbr": "S25+",
-      "vzwMO": 13.86,
+      "vzwMO": 8.31,
       "attMO": 8.31,
       "tmoDP": null,
       "tmoMOADP": null,
@@ -208,7 +208,7 @@
     "galaxys25ultra5g": {
       "name": "Galaxy S25 Ultra 5G",
       "abbr": "S25U",
-      "vzwMO": 13.86,
+      "vzwMO": 8.31,
       "attMO": 8.31,
       "tmoDP": null,
       "tmoMOADP": null,
