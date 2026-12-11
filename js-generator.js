@@ -1,7 +1,7 @@
-// Prototype Crimson - js-generator.js (v0.1.8)
+// Prototype Crimson - js-generator.js (v0.1.9)
 // Customer Quote & 2-Up Take Home Sheet Generator Engine
 
-export const GENERATOR_VERSION = "v0.1.8";
+export const GENERATOR_VERSION = "v0.1.9";
 const MAX_LINES = 6;
 
 const GEN_HEAD_HTML = `<div id="generator-view" style="display: none;">
@@ -15,23 +15,15 @@ const GEN_HEAD_HTML = `<div id="generator-view" style="display: none;">
     <div class="gen-add-line-row"><button type="button" id="btn-gen-add-line" class="gen-add-line-btn">+ Line 2</button></div>`;
 
 const GEN_SETTINGS_HTML = `<div class="gen-form-section">
-      <h3 class="gen-section-title">Sheet Settings</h3>
+      <h3 class="gen-section-title">Account-Wide Details:</h3>
       <div class="gen-field-row"><label class="gen-label" for="gen-select-term">Financing Term (yr):</label><select id="gen-select-term" class="gen-select"><option value="3" selected>3</option><option value="2">2</option><option value="N/A">N/A</option></select></div>
       <div class="gen-field-row"><label class="gen-label" for="gen-input-duedate">First Bill Due (days):</label><input type="number" id="gen-input-duedate" class="gen-input" value="20"></div>
+      <div class="gen-field-row"><label class="gen-label" for="gen-select-autopay">Autopay?</label><select id="gen-select-autopay" class="gen-select"></select></div>
+      <div class="gen-subrow-autopay"><label class="gen-label-xs" for="gen-input-autopay">Autopay label:</label><input type="text" id="gen-input-autopay" class="gen-input gen-input-xs" value="CHECKING ACCT"></div>
     </div>
     <div class="gen-form-section gen-non-att-only" style="display: none;">
       <h3 class="gen-section-title">Notices Suppression</h3>
       <div class="gen-field-row"><label class="gen-checkbox-label"><input type="checkbox" id="gen-check-mask-notices" checked><span>White-out bill notices?</span></label></div>
-    </div>`;
-
-const GEN_REIMB_HTML = `<div class="gen-form-section gen-att-only">
-      <h3 class="gen-section-title">AT&T Reimbursement Estimates</h3>
-      <div class="gen-reimb-grid">
-        <div></div><div class="gen-reimb-col-hdr">Charged</div><div class="gen-reimb-col-hdr">Reimbursed</div>
-        <label class="gen-label" for="gen-input-act-charged">Activation Fees:</label><input type="number" step="0.01" id="gen-input-act-charged" class="gen-input" value="35"><input type="number" step="0.01" id="gen-input-act-reimbursed" class="gen-input" value="35">
-        <label class="gen-label" for="gen-input-apy-charged">Autopay delay charges:</label><input type="number" step="0.01" id="gen-input-apy-charged" class="gen-input" value="10"><input type="number" step="0.01" id="gen-input-apy-reimbursed" class="gen-input" value="10">
-      </div>
-      <div class="gen-field-row"><label class="gen-label" for="gen-input-nonreimbursed">Other Non-Reimbursed ($):</label><input type="number" step="0.01" id="gen-input-nonreimbursed" class="gen-input gen-input-sm" value="0" placeholder="0.00"></div>
     </div></div>`;
 
 const GEN_STAGE_HTML = `<div class="gen-preview-pane"><div id="gen-paper-stage" class="gen-paper-stage">
@@ -41,8 +33,9 @@ const GEN_STAGE_HTML = `<div class="gen-preview-pane"><div id="gen-paper-stage" 
       <div class="gen-overlay-item ov-num-area" id="ov-num-area"></div><div class="gen-overlay-item ov-num-prefix" id="ov-num-prefix"></div><div class="gen-overlay-item ov-num-line" id="ov-num-line"></div><div class="gen-overlay-item ov-passcode" id="ov-passcode"></div>
       <div id="ov-extra-lines" class="gen-extra-lines"></div>
       <div class="gen-overlay-item ov-plan" id="ov-plan">50</div><div class="gen-overlay-item ov-device" id="ov-device">N/A</div><div class="gen-overlay-item ov-taxes" id="ov-taxes">8.00</div><div class="gen-overlay-item ov-monthly" id="ov-monthly">58</div><div class="gen-overlay-item ov-term" id="ov-term">3</div>
+      <div class="gen-overlay-item ov-post-offer" id="ov-post-offer" style="display: none;"></div>
       <div class="gen-overlay-item ov-autopay" id="ov-autopay">CHECKING ACCT</div><div class="gen-overlay-item ov-duedate" id="ov-duedate">20</div>
-      <div id="ov-autopay-strike-wrap" class="gen-autopay-strike-wrap" style="display: none;"><div class="ov-autopay-callout"><svg class="ov-autopay-arrow" viewBox="0 0 100 22" fill="none" stroke="#000000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="99 4 6 4 6 20"></polyline><polyline points="2 15 6 21 10 15"></polyline></svg><span id="ov-autopay-callout-text">(Optional $10 Discount)</span></div><div class="ov-autopay-strike-line1"></div><div class="ov-autopay-strike-line2"></div></div>`;
+      <div id="ov-autopay-strike-wrap" class="gen-autopay-strike-wrap" style="display: none;"><div class="ov-autopay-callout"><svg class="ov-autopay-arrow" viewBox="0 0 44 16" fill="none" stroke="#000000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="43 3 5 3 5 14"></polyline><polyline points="2 10 5 15 8 10"></polyline></svg><span id="ov-autopay-callout-text">(Optional $10 Discount)</span></div><div class="ov-autopay-strike-line1"></div><div class="ov-autopay-strike-line2"></div></div>`;
 
 const GEN_ATT_OVERLAYS_HTML = `<div class="gen-overlay-item ov-reimbursed gen-att-only" id="ov-reimbursed">45</div><div class="gen-overlay-item ov-nonreimbursed gen-att-only" id="ov-nonreimbursed">N/A</div>
       <div class="gen-overlay-item ov-bill1-actual gen-att-only" id="ov-bill1-actual">103</div><div class="gen-overlay-item ov-bill2-actual gen-att-only" id="ov-bill2-actual">58<sup>-X</sup></div><div class="gen-overlay-item ov-bill3-actual gen-att-only" id="ov-bill3-actual">58<sup>-X</sup></div><div class="gen-overlay-item ov-bill4-actual gen-att-only" id="ov-bill4-actual">58<sup>-X</sup></div>
@@ -51,7 +44,7 @@ const GEN_ATT_OVERLAYS_HTML = `<div class="gen-overlay-item ov-reimbursed gen-at
 
 function mountGeneratorDOM() {
   if (!document.getElementById('generator-view')) {
-    document.body.insertAdjacentHTML('beforeend', GEN_HEAD_HTML + GEN_SETTINGS_HTML + GEN_REIMB_HTML + GEN_STAGE_HTML + GEN_ATT_OVERLAYS_HTML +
+    document.body.insertAdjacentHTML('beforeend', GEN_HEAD_HTML + GEN_SETTINGS_HTML + GEN_STAGE_HTML + GEN_ATT_OVERLAYS_HTML +
       `<div id="gen-reset-modal" class="modal-overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="gen-reset-modal-title"><div class="gen-reset-card"><h3 id="gen-reset-modal-title" class="gen-reset-title">Reset all generator fields?</h3><p class="gen-reset-desc">This clears the current quote and your 60-minute saved session back to defaults. Saved recent devices and BICs will be kept.</p><div class="gen-reset-actions"><button type="button" id="btn-gen-reset-cancel" class="pill-btn">Cancel</button><button type="button" id="btn-gen-reset-confirm" class="pill-btn btn-reset-caution">Reset all</button></div></div></div>`);
   }
 }
@@ -117,19 +110,23 @@ const AUTOPAY_MATRIX = {
 function createLine(carrier = 'att', taxAmount = STATE_TAX_DEFAULTS.NH) {
   const profile = CARRIER_PROFILES[carrier] || CARRIER_PROFILES.att;
   const plan = PLAN_MATRIX[carrier]?.[profile.defaultPlan];
+  const isAttVal2 = carrier === 'att' && profile.defaultPlan === 'val2';
   return {
     name: '', phoneNumber: '', planKey: profile.defaultPlan, planCost: plan ? plan.tiers[0] : 0,
     planCustom: false, taxes: taxAmount, taxesCustom: false,
-    deviceId: '', deviceName: 'None', deviceRetail: 0, deviceCredit: 0, creditMode: 'none'
+    deviceId: '', deviceName: 'None', deviceRetail: 0, deviceCredit: 0, creditMode: 'none',
+    offerMode: isAttVal2 ? 'phone' : 'none', offerCharged: 0, offerReimbursed: 0,
+    offerChargedCustom: false, offerReimbursedCustom: false,
+    apyDelayCharged: 0, apyDelayReimbursed: 0, apyDelayChargedCustom: false, apyDelayReimbursedCustom: false,
+    otherOngoingCharged: 0, otherOngoingReimbursed: 0,
+    actFeeCharged: 0, actFeeReimbursed: 0, actFeeChargedCustom: false, actFeeReimbursedCustom: false,
+    otherOneTimeCharged: 0, otherOneTimeReimbursed: 0
   };
 }
 
 export const genState = {
   carrier: 'att', state: 'NH', autopayType: 'checking', autopayMethod: 'CHECKING ACCT',
   term: '3', dueDateDays: 20, maskNotices: false,
-  actFeeCharged: 35, actFeeReimbursed: 35, actFeeChargedCustom: false, actFeeReimbursedCustom: false,
-  apyDelayCharged: 10, apyDelayReimbursed: 10, apyDelayChargedCustom: false, apyDelayReimbursedCustom: false,
-  otherNonReimbursed: 0,
   lines: [createLine('att', STATE_TAX_DEFAULTS.NH)]
 };
 
@@ -188,19 +185,17 @@ function loadGeneratorState() {
   const carrier = CARRIER_PROFILES[st.carrier] ? st.carrier : 'att';
   const taxDef = STATE_TAX_DEFAULTS[st.state] ?? STATE_TAX_DEFAULTS.NH;
   const defAp = CARRIER_PROFILES[carrier].defaultAutopay;
+  const needsMigration = st.lines.some(l => l.offerMode === undefined);
   Object.assign(genState, {
     carrier, state: STATE_TAX_DEFAULTS[st.state] !== undefined ? st.state : 'NH',
     autopayType: AUTOPAY_MATRIX[carrier][st.autopayType] ? st.autopayType : defAp,
     autopayMethod: typeof st.autopayMethod === 'string' ? st.autopayMethod : AUTOPAY_MATRIX[carrier][defAp].sheetLabel,
     term: ['3', '2', 'N/A'].includes(st.term) ? st.term : CARRIER_PROFILES[carrier].term,
     dueDateDays: Number.isFinite(st.dueDateDays) ? st.dueDateDays : CARRIER_PROFILES[carrier].dueDate,
-    maskNotices: Boolean(st.maskNotices), otherNonReimbursed: Number(st.otherNonReimbursed) || 0,
-    actFeeCharged: Number(st.actFeeCharged) || 0, actFeeReimbursed: Number(st.actFeeReimbursed) || 0,
-    actFeeChargedCustom: Boolean(st.actFeeChargedCustom), actFeeReimbursedCustom: Boolean(st.actFeeReimbursedCustom),
-    apyDelayCharged: Number(st.apyDelayCharged) || 0, apyDelayReimbursed: Number(st.apyDelayReimbursed) || 0,
-    apyDelayChargedCustom: Boolean(st.apyDelayChargedCustom), apyDelayReimbursedCustom: Boolean(st.apyDelayReimbursedCustom),
+    maskNotices: Boolean(st.maskNotices),
     lines: st.lines.slice(0, MAX_LINES).map(l => ({ ...createLine(carrier, taxDef), ...l }))
   });
+  if (needsMigration) recalcDerivedDefaults();
   lastActivityAt = savedAt;
   return true;
 }
@@ -251,69 +246,83 @@ function formatMoneyTrim(val) {
   return Number.isInteger(n) ? n.toFixed(0) : n.toFixed(2);
 }
 
-function getLinePlanPrice(carrier, planKey, lineCount, autopayType) {
+function isOfferEligible(carrier, planKey, lineCount) {
+  return carrier === 'att' && planKey === 'val2' && lineCount >= 1 && lineCount <= 3;
+}
+
+function getOfferDiscount(lineCount, offerMode) {
+  if (lineCount < 1 || lineCount > 3 || offerMode === 'none') return 0;
+  const base = [20, 15, 5][lineCount - 1];
+  return offerMode === 'byod' ? base + 5 : base;
+}
+
+function getLinePlanPrice(carrier, planKey, lineCount, autopayType, offerMode = 'none') {
   const plan = PLAN_MATRIX[carrier]?.[planKey];
   if (!plan || !plan.tiers) return null;
   const base = plan.tiers[Math.min(Math.max(lineCount, 1), 4) - 1];
   const surcharge = AUTOPAY_MATRIX[carrier]?.[autopayType]?.surcharge || 0;
-  return base + surcharge;
+  const offerDisc = isOfferEligible(carrier, planKey, lineCount) ? getOfferDiscount(lineCount, offerMode) : 0;
+  return Math.max(0, base + surcharge - offerDisc);
 }
 
 function recalcDerivedDefaults() {
   const count = genState.lines.length;
+  const isAtt = genState.carrier === 'att';
+  const apyPerLine = isAtt ? (AUTOPAY_MATRIX.att[genState.autopayType]?.apyDelayPerLine ?? 0) : 0;
+  const actPerLine = isAtt ? 35 : 0;
   genState.lines.forEach(line => {
+    const eligible = isOfferEligible(genState.carrier, line.planKey, count);
+    const offerAmt = eligible ? getOfferDiscount(count, line.offerMode) : 0;
+    if (!eligible || !line.offerChargedCustom) line.offerCharged = offerAmt;
+    if (!eligible || !line.offerReimbursedCustom) line.offerReimbursed = offerAmt;
     if (!line.planCustom && line.planKey !== 'custom') {
-      const price = getLinePlanPrice(genState.carrier, line.planKey, count, genState.autopayType);
+      const price = getLinePlanPrice(genState.carrier, line.planKey, count, genState.autopayType, line.offerMode);
       if (price !== null) line.planCost = price;
     }
+    if (!line.apyDelayChargedCustom) line.apyDelayCharged = apyPerLine;
+    if (!line.apyDelayReimbursedCustom) line.apyDelayReimbursed = apyPerLine;
+    if (!line.actFeeChargedCustom) line.actFeeCharged = actPerLine;
+    if (!line.actFeeReimbursedCustom) line.actFeeReimbursed = actPerLine;
   });
-  const defaultAct = 35 * count;
-  const apyPerLine = AUTOPAY_MATRIX.att[genState.autopayType]?.apyDelayPerLine ?? 0;
-  const defaultApy = apyPerLine * count;
-  if (!genState.actFeeChargedCustom) genState.actFeeCharged = defaultAct;
-  if (!genState.actFeeReimbursedCustom) genState.actFeeReimbursed = defaultAct;
-  if (!genState.apyDelayChargedCustom) genState.apyDelayCharged = defaultApy;
-  if (!genState.apyDelayReimbursedCustom) genState.apyDelayReimbursed = defaultApy;
 }
 
 export function calculateBill() {
-  let totalPlan = 0;
-  let totalDeviceNet = 0;
-  let totalTaxes = 0;
-  let totalDeviceDiscount = 0;
-
+  const count = genState.lines.length;
+  let totalPlan = 0, totalDeviceNet = 0, totalTaxes = 0, totalDeviceDiscount = 0;
+  let reimbursedActual = 0, ongoingReimbActual = 0, nonReimbursedActual = 0, totalOfferReimb = 0;
   genState.lines.forEach(line => {
-    const retail = Math.max(0, Number(line.deviceRetail) || 0);
-    const credit = Math.max(0, Number(line.deviceCredit) || 0);
+    const retail = Math.max(0, Number(line.deviceRetail) || 0), credit = Math.max(0, Number(line.deviceCredit) || 0);
+    const devReimb = Math.min(retail, credit);
     totalPlan += Math.max(0, Number(line.planCost) || 0);
     totalDeviceNet += Math.max(0, retail - credit);
-    totalDeviceDiscount += Math.min(retail, credit);
+    totalDeviceDiscount += devReimb;
     totalTaxes += Math.max(0, Number(line.taxes) || 0);
+    const eligible = isOfferEligible(genState.carrier, line.planKey, count);
+    const offerCh = eligible ? Math.max(0, Number(line.offerCharged) || 0) : 0;
+    const offerRe = eligible ? Math.max(0, Number(line.offerReimbursed) || 0) : 0;
+    const apyCh = Math.max(0, Number(line.apyDelayCharged) || 0), apyRe = Math.max(0, Number(line.apyDelayReimbursed) || 0);
+    const ongCh = Math.max(0, Number(line.otherOngoingCharged) || 0), ongRe = Math.max(0, Number(line.otherOngoingReimbursed) || 0);
+    const actCh = Math.max(0, Number(line.actFeeCharged) || 0), actRe = Math.max(0, Number(line.actFeeReimbursed) || 0);
+    const oneCh = Math.max(0, Number(line.otherOneTimeCharged) || 0), oneRe = Math.max(0, Number(line.otherOneTimeReimbursed) || 0);
+    const lineOngoingReimb = devReimb + offerRe + apyRe + ongRe;
+    ongoingReimbActual += lineOngoingReimb;
+    reimbursedActual += lineOngoingReimb + actRe + oneRe;
+    nonReimbursedActual += Math.max(0, offerCh - offerRe) + Math.max(0, apyCh - apyRe) +
+      Math.max(0, ongCh - ongRe) + Math.max(0, actCh - actRe) + Math.max(0, oneCh - oneRe);
+    if (eligible && line.offerMode !== 'none') totalOfferReimb += offerRe;
   });
-
   const monthlyTotal = Math.ceil(totalPlan + totalDeviceNet + totalTaxes);
-  const actCharged = Math.max(0, Number(genState.actFeeCharged) || 0);
-  const actReimb = Math.max(0, Number(genState.actFeeReimbursed) || 0);
-  const apyCharged = Math.max(0, Number(genState.apyDelayCharged) || 0);
-  const apyReimb = Math.max(0, Number(genState.apyDelayReimbursed) || 0);
-  const otherNonReimb = Math.max(0, Number(genState.otherNonReimbursed) || 0);
-
-  const reimbursedActual = totalDeviceDiscount + actReimb + apyReimb;
-  const reimbursedDisplay = Math.floor(reimbursedActual);
-  const nonReimbursedActual = Math.max(0, actCharged - actReimb) + Math.max(0, apyCharged - apyReimb) + otherNonReimb;
   const bill1Actual = Math.ceil(monthlyTotal + reimbursedActual + nonReimbursedActual);
-  const carrierBill1 = bill1Actual;
-  const carrierSubsequent = Math.ceil(monthlyTotal + totalDeviceDiscount + apyReimb);
-
+  const postOfferMonthly = totalOfferReimb > 0 ? Math.ceil(totalPlan + totalDeviceNet + totalTaxes + totalOfferReimb) : 0;
+  const d = new Date(); d.setFullYear(d.getFullYear() + 1);
   const apOpt = AUTOPAY_MATRIX[genState.carrier]?.[genState.autopayType];
-  const autopayStrikeActive = Boolean(apOpt && apOpt.strike);
-  const autopayDiscountTotal = (apOpt ? apOpt.surcharge : 0) * genState.lines.length;
-
   return {
     totalPlan, totalDeviceNet, totalTaxes, totalDeviceDiscount, monthlyTotal,
-    reimbursedActual, reimbursedDisplay, nonReimbursedActual,
-    bill1Actual, carrierBill1, carrierSubsequent,
-    autopayStrikeActive, autopayDiscountTotal
+    reimbursedActual, reimbursedDisplay: Math.floor(reimbursedActual), nonReimbursedActual,
+    bill1Actual, carrierBill1: bill1Actual, carrierSubsequent: Math.ceil(monthlyTotal + ongoingReimbActual),
+    postOfferMonthly, postOfferDate: `${d.getMonth() + 1}/${d.getDate()}/${String(d.getFullYear()).slice(-2)}`,
+    autopayStrikeActive: Boolean(apOpt && apOpt.strike),
+    autopayDiscountTotal: (apOpt ? apOpt.surcharge : 0) * count
   };
 }
 
@@ -378,9 +387,14 @@ export function updatePreview({ skipSave = false } = {}) {
   setEl('ov-taxes', calc.totalTaxes.toFixed(2));
   setEl('ov-monthly', `${calc.monthlyTotal}`);
   setEl('ov-term', `${genState.term || '3'}`);
+  const postOfferEl = document.getElementById('ov-post-offer');
+  if (postOfferEl) {
+    const showPost = genState.carrier === 'att' && calc.postOfferMonthly > 0;
+    postOfferEl.style.display = showPost ? 'block' : 'none';
+    postOfferEl.textContent = showPost ? `Becomes ~${calc.postOfferMonthly}/mo on ${calc.postOfferDate}` : '';
+  }
   setEl('ov-autopay', escHtml(genState.autopayMethod));
   setEl('ov-duedate', `${genState.dueDateDays}`);
-
   const strikeWrap = document.getElementById('ov-autopay-strike-wrap');
   if (strikeWrap) {
     strikeWrap.style.display = calc.autopayStrikeActive ? 'block' : 'none';
@@ -406,38 +420,45 @@ export function updatePreview({ skipSave = false } = {}) {
 function buildCreditOptionsHtml(carrier, line) {
   const bics = getRecentBics(carrier, line.deviceId);
   const recentOpts = bics.map((r, i) =>
-    `<option value="recent:${i}"${line.creditMode === `recent:${i}` ? ' selected' : ''}>${escHtml(r.date)} — $${Number(r.amount).toFixed(2)}</option>`
+    `<option value="recent:${i}"${line.creditMode === `recent:${i}` ? ' selected' : ''}>$${Number(r.amount).toFixed(2)} (${escHtml(r.date)})</option>`
   ).join('');
   return `${recentOpts}<option value="none"${line.creditMode === 'none' ? ' selected' : ''}>None ($0)</option><option value="custom"${line.creditMode === 'custom' ? ' selected' : ''}>Custom</option>`;
 }
 
-function buildLineCardHtml(line, idx) {
-  const isFirst = idx === 0;
-  const plans = PLAN_MATRIX[genState.carrier] || PLAN_MATRIX.att;
-  const planOpts = Object.entries(plans).map(([k, p]) =>
-    `<option value="${k}"${line.planKey === k ? ' selected' : ''}>${escHtml(p.label)}</option>`
-  ).join('');
-  const apOpts = Object.entries(AUTOPAY_MATRIX[genState.carrier] || AUTOPAY_MATRIX.att).map(([k, o]) =>
-    `<option value="${k}"${genState.autopayType === k ? ' selected' : ''}>${escHtml(o.label)}</option>`
-  ).join('');
-  const stateOpts = Object.entries(STATE_TAX_DEFAULTS).map(([st, amt]) =>
-    `<option value="${st}"${genState.state === st ? ' selected' : ''}>${st === 'OTHER' ? 'Other ($8.00)' : `${st} ($${amt.toFixed(2)})`}</option>`
-  ).join('');
+function buildCreditCellHtml(carrier, line, idx) {
+  if (line.creditMode === 'custom') {
+    return `<div class="gen-credit-custom-wrap"><input type="number" step="0.01" class="gen-input gen-credit-input" data-line-idx="${idx}" value="${line.deviceCredit || ''}" placeholder="0.00"><button type="button" class="gen-credit-mode-btn" data-line-idx="${idx}" title="Choose preset">▾</button></div>`;
+  }
+  return `<select class="gen-select gen-credit-select" data-line-idx="${idx}">${buildCreditOptionsHtml(carrier, line)}</select>`;
+}
 
+function buildLineCardHtml(line, idx) {
+  const isFirst = idx === 0, n = idx + 1, plans = PLAN_MATRIX[genState.carrier] || PLAN_MATRIX.att;
+  const planOpts = Object.entries(plans).map(([k, p]) => `<option value="${k}"${line.planKey === k ? ' selected' : ''}>${escHtml(p.label)}</option>`).join('');
+  const stateOpts = Object.entries(STATE_TAX_DEFAULTS).map(([st, amt]) => `<option value="${st}"${genState.state === st ? ' selected' : ''}>${st === 'OTHER' ? 'Other ($8.00)' : `${st} ($${amt.toFixed(2)})`}</option>`).join('');
+  const showOffer = isOfferEligible(genState.carrier, line.planKey, genState.lines.length);
+  const showCredits = genState.carrier === 'att' || !genState.maskNotices;
+  const offerOpts = [['phone', 'Yes, Phone'], ['byod', 'Yes, BYOD'], ['none', 'No']].map(([k, lbl]) => `<option value="${k}"${line.offerMode === k ? ' selected' : ''}>${lbl}</option>`).join('');
   return `<div class="gen-line-card" data-line-idx="${idx}">
-    <div class="gen-line-header">
-      <h3 class="gen-section-title">${isFirst ? 'Customer Info' : `Line ${idx + 1}`}</h3>
-      ${isFirst ? '' : `<button type="button" class="gen-line-remove-btn" data-remove-line="${idx}" title="Remove Line ${idx + 1}">Remove</button>`}
-    </div>
+    <div class="gen-line-header"><h3 class="gen-section-title">Line ${n}: Basic Info</h3>${isFirst ? '' : `<button type="button" class="gen-line-remove-btn" data-remove-line="${idx}" title="Remove Line ${n}">Remove</button>`}</div>
     <div class="gen-field-row"><label class="gen-label">Name:</label><input type="text" class="gen-input gen-line-name" data-line-idx="${idx}" value="${escHtml(line.name)}" placeholder="Customer Name" maxlength="26"></div>
     <div class="gen-field-row"><label class="gen-label">Number:</label><input type="tel" class="gen-input gen-line-phone" data-line-idx="${idx}" value="${escHtml(line.phoneNumber)}" placeholder="603 - 555 - 0123" maxlength="16"></div>
     <div class="gen-field-row"><label class="gen-label">Plan</label><div class="gen-input-group"><select class="gen-select gen-plan-select" data-line-idx="${idx}">${planOpts}</select><input type="number" step="0.01" class="gen-input gen-input-sm gen-plan-input" data-line-idx="${idx}" value="${line.planCost}"></div></div>
-    ${isFirst ? `<div class="gen-field-row"><label class="gen-label">Autopay?</label><select id="gen-select-autopay" class="gen-select">${apOpts}</select></div>
-    <div class="gen-subrow-autopay"><label class="gen-label-xs" for="gen-input-autopay">Autopay label:</label><input type="text" id="gen-input-autopay" class="gen-input gen-input-xs" value="${escHtml(genState.autopayMethod)}"></div>
-    <div class="gen-field-row"><label class="gen-label">State Taxes ($):</label><div class="gen-input-group"><select id="gen-select-state" class="gen-select">${stateOpts}</select><input type="number" step="0.01" class="gen-input gen-input-sm gen-tax-input" data-line-idx="0" value="${line.taxes}"></div></div>`
+    ${isFirst ? `<div class="gen-field-row"><label class="gen-label">State Taxes ($):</label><div class="gen-input-group"><select id="gen-select-state" class="gen-select">${stateOpts}</select><input type="number" step="0.01" class="gen-input gen-input-sm gen-tax-input" data-line-idx="0" value="${line.taxes}"></div></div>`
       : `<div class="gen-field-row"><label class="gen-label">State Taxes (${escHtml(genState.state)}) ($):</label><input type="number" step="0.01" class="gen-input gen-input-sm gen-tax-input" data-line-idx="${idx}" value="${line.taxes}"></div>`}
-    <div class="gen-field-row"><label class="gen-label">Device Retail/mo ($):</label><div class="gen-input-group"><div class="gen-combobox-wrap" data-line-idx="${idx}"><input type="text" class="gen-input gen-device-search" data-line-idx="${idx}" value="${escHtml(line.deviceName)}" placeholder="Search device..." autocomplete="off"><div class="gen-combobox-list" data-line-idx="${idx}" style="display: none;"></div></div><input type="number" step="0.01" class="gen-input gen-input-sm gen-retail-input" data-line-idx="${idx}" value="${line.deviceRetail || ''}" placeholder="0.00"></div></div>
-    <div class="gen-field-row"><label class="gen-label">Device Credit/mo ($):</label><div class="gen-input-group"><select class="gen-select gen-credit-select" data-line-idx="${idx}">${buildCreditOptionsHtml(genState.carrier, line)}</select><input type="number" step="0.01" class="gen-input gen-input-sm gen-credit-input" data-line-idx="${idx}" value="${line.deviceCredit || ''}" placeholder="0.00"></div></div>
+    <div class="gen-line-header"><h3 class="gen-section-title">Line ${n}: Charges And Credits</h3></div>
+    <div class="gen-cc-subtitle">Ongoing Charges/Credits:</div>
+    <div class="gen-cc-grid"><div></div><div></div><div class="gen-reimb-col-hdr">Charged</div><div class="gen-reimb-col-hdr">Reimbursed</div>
+      <label class="gen-label">Line ${n} Device Costs:</label><div class="gen-combobox-wrap" data-line-idx="${idx}"><input type="text" class="gen-input gen-device-search" data-line-idx="${idx}" value="${escHtml(line.deviceName)}" placeholder="Search device..." autocomplete="off"><div class="gen-combobox-list" data-line-idx="${idx}" style="display: none;"></div></div><input type="number" step="0.01" class="gen-input gen-retail-input" data-line-idx="${idx}" value="${line.deviceRetail || ''}" placeholder="0.00"><div class="gen-credit-cell" data-line-idx="${idx}">${buildCreditCellHtml(genState.carrier, line, idx)}</div>
+      ${showOffer ? `<label class="gen-label">Line ${n} Value 2.0 Offer:</label><select class="gen-select gen-offer-select" data-line-idx="${idx}">${offerOpts}</select><input type="number" step="0.01" class="gen-input gen-offer-charged" data-line-idx="${idx}" value="${line.offerCharged}"><input type="number" step="0.01" class="gen-input gen-offer-reimb" data-line-idx="${idx}" value="${line.offerReimbursed}">` : ''}
+      ${showCredits ? `<label class="gen-label gen-cc-span2">Line ${n} Autopay Discount Delays:</label><input type="number" step="0.01" class="gen-input gen-apy-charged" data-line-idx="${idx}" value="${line.apyDelayCharged}"><input type="number" step="0.01" class="gen-input gen-apy-reimb" data-line-idx="${idx}" value="${line.apyDelayReimbursed}">
+      <div></div><div class="gen-cc-other-lbl">Other (rare):</div><input type="number" step="0.01" class="gen-input gen-other-ong-charged" data-line-idx="${idx}" value="${line.otherOngoingCharged}"><input type="number" step="0.01" class="gen-input gen-other-ong-reimb" data-line-idx="${idx}" value="${line.otherOngoingReimbursed}">` : ''}
+    </div>
+    ${showCredits ? `<div class="gen-cc-subtitle">One-Time Charges/Credits:</div>
+    <div class="gen-cc-grid"><div></div><div></div><div class="gen-reimb-col-hdr">Charged</div><div class="gen-reimb-col-hdr">Reimbursed</div>
+      <label class="gen-label gen-cc-span2">Line ${n} Activation Fees:</label><input type="number" step="0.01" class="gen-input gen-act-charged" data-line-idx="${idx}" value="${line.actFeeCharged}"><input type="number" step="0.01" class="gen-input gen-act-reimb" data-line-idx="${idx}" value="${line.actFeeReimbursed}">
+      <div></div><div class="gen-cc-other-lbl">Other (rare):</div><input type="number" step="0.01" class="gen-input gen-other-one-charged" data-line-idx="${idx}" value="${line.otherOneTimeCharged}"><input type="number" step="0.01" class="gen-input gen-other-one-reimb" data-line-idx="${idx}" value="${line.otherOneTimeReimbursed}">
+    </div>` : ''}
   </div>`;
 }
 
@@ -489,12 +510,10 @@ function syncLineRowDom(lineIdx) {
   if (!line) return;
   const searchEl = document.querySelector(`.gen-device-search[data-line-idx="${lineIdx}"]`);
   const retailEl = document.querySelector(`.gen-retail-input[data-line-idx="${lineIdx}"]`);
-  const creditSel = document.querySelector(`.gen-credit-select[data-line-idx="${lineIdx}"]`);
-  const creditIn = document.querySelector(`.gen-credit-input[data-line-idx="${lineIdx}"]`);
+  const creditCell = document.querySelector(`.gen-credit-cell[data-line-idx="${lineIdx}"]`);
   if (searchEl) searchEl.value = line.deviceName;
   if (retailEl) retailEl.value = line.deviceRetail || '';
-  if (creditSel) { creditSel.innerHTML = buildCreditOptionsHtml(genState.carrier, line); creditSel.value = line.creditMode; }
-  if (creditIn) creditIn.value = line.deviceCredit || '';
+  if (creditCell) creditCell.innerHTML = buildCreditCellHtml(genState.carrier, line, lineIdx);
 }
 
 function selectDeviceOption(lineIdx, deviceId) {
@@ -524,11 +543,15 @@ function switchCarrier(carrier) {
   genState.term = profile.term;
   genState.dueDateDays = profile.dueDate;
   genState.maskNotices = profile.maskNotices;
-  genState.actFeeChargedCustom = genState.actFeeReimbursedCustom = false;
-  genState.apyDelayChargedCustom = genState.apyDelayReimbursedCustom = false;
+  const isAttVal2 = carrier === 'att' && profile.defaultPlan === 'val2';
   genState.lines.forEach(line => {
     line.planKey = profile.defaultPlan; line.planCustom = false;
     line.deviceId = ''; line.deviceName = 'None'; line.deviceRetail = 0; line.deviceCredit = 0; line.creditMode = 'none';
+    line.offerMode = isAttVal2 ? 'phone' : 'none';
+    line.offerChargedCustom = line.offerReimbursedCustom = false;
+    line.apyDelayChargedCustom = line.apyDelayReimbursedCustom = false;
+    line.actFeeChargedCustom = line.actFeeReimbursedCustom = false;
+    line.otherOngoingCharged = line.otherOngoingReimbursed = line.otherOneTimeCharged = line.otherOneTimeReimbursed = 0;
   });
   recalcDerivedDefaults();
   renderLinesUI();
@@ -545,11 +568,6 @@ export function resetGenerator() {
   genState.term = profile.term;
   genState.dueDateDays = profile.dueDate;
   genState.maskNotices = profile.maskNotices;
-  genState.actFeeChargedCustom = false;
-  genState.actFeeReimbursedCustom = false;
-  genState.apyDelayChargedCustom = false;
-  genState.apyDelayReimbursedCustom = false;
-  genState.otherNonReimbursed = 0;
   genState.lines = [createLine('att', STATE_TAX_DEFAULTS.NH)];
 
   recalcDerivedDefaults();
@@ -572,11 +590,13 @@ function syncInputsFromState() {
   setVal('gen-select-term', genState.term);
   setVal('gen-input-duedate', genState.dueDateDays);
   setChecked('gen-check-mask-notices', genState.maskNotices);
-  setVal('gen-input-act-charged', genState.actFeeCharged);
-  setVal('gen-input-act-reimbursed', genState.actFeeReimbursed);
-  setVal('gen-input-apy-charged', genState.apyDelayCharged);
-  setVal('gen-input-apy-reimbursed', genState.apyDelayReimbursed);
-  setVal('gen-input-nonreimbursed', genState.otherNonReimbursed);
+  const apSel = document.getElementById('gen-select-autopay');
+  if (apSel) {
+    apSel.innerHTML = Object.entries(AUTOPAY_MATRIX[genState.carrier] || AUTOPAY_MATRIX.att)
+      .map(([k, o]) => `<option value="${k}">${escHtml(o.label)}</option>`).join('');
+    apSel.value = genState.autopayType;
+  }
+  setVal('gen-input-autopay', genState.autopayMethod);
 
   const addBtn = document.getElementById('btn-gen-add-line');
   if (addBtn) {
@@ -596,59 +616,48 @@ export function printGeneratorSheet() {
   }, 100);
 }
 
+const LINE_NUM_FIELDS = [
+  ['gen-offer-charged', 'offerCharged', 'offerChargedCustom'], ['gen-offer-reimb', 'offerReimbursed', 'offerReimbursedCustom'],
+  ['gen-apy-charged', 'apyDelayCharged', 'apyDelayChargedCustom'], ['gen-apy-reimb', 'apyDelayReimbursed', 'apyDelayReimbursedCustom'],
+  ['gen-other-ong-charged', 'otherOngoingCharged', null], ['gen-other-ong-reimb', 'otherOngoingReimbursed', null],
+  ['gen-act-charged', 'actFeeCharged', 'actFeeChargedCustom'], ['gen-act-reimb', 'actFeeReimbursed', 'actFeeReimbursedCustom'],
+  ['gen-other-one-charged', 'otherOneTimeCharged', null], ['gen-other-one-reimb', 'otherOneTimeReimbursed', null]
+];
+
 function handleLineValueEvent(e) {
   const t = e.target;
   if (e.type === 'input' && t.tagName === 'SELECT') return;
   if (e.type === 'change' && t.classList.contains('gen-device-search')) return;
-  if (t.id === 'gen-select-autopay') {
-    genState.autopayType = t.value;
-    const apOpt = AUTOPAY_MATRIX[genState.carrier]?.[t.value];
-    if (apOpt) genState.autopayMethod = apOpt.sheetLabel;
-    recalcDerivedDefaults();
-    renderLinesUI();
-    syncInputsFromState();
-    return updatePreview();
-  }
-  if (t.id === 'gen-input-autopay') { genState.autopayMethod = t.value; return updatePreview(); }
   if (t.id === 'gen-select-state') {
     genState.state = t.value;
     const defTax = STATE_TAX_DEFAULTS[t.value] ?? 8.00;
     genState.lines.forEach((l, i) => { if (i === 0 || !l.taxesCustom) { l.taxes = defTax; if (i === 0) l.taxesCustom = false; } });
-    renderLinesUI();
-    return updatePreview();
+    renderLinesUI(); return updatePreview();
   }
-  const idx = Number(t.dataset.lineIdx);
-  const line = genState.lines[idx];
+  const idx = Number(t.dataset.lineIdx), line = genState.lines[idx];
   if (!line) return;
+  const numSpec = LINE_NUM_FIELDS.find(([cls]) => t.classList.contains(cls));
+  if (numSpec) { line[numSpec[1]] = parseFloat(t.value) || 0; if (numSpec[2]) line[numSpec[2]] = true; return updatePreview(); }
   if (t.classList.contains('gen-line-name')) line.name = t.value;
   else if (t.classList.contains('gen-line-phone')) { t.value = formatPhone(t.value); line.phoneNumber = t.value; }
-  else if (t.classList.contains('gen-plan-select')) {
-    line.planKey = t.value; line.planCustom = (t.value === 'custom');
-    recalcDerivedDefaults();
-    const pIn = document.querySelector(`.gen-plan-input[data-line-idx="${idx}"]`);
-    if (pIn) { if (!line.planCustom) pIn.value = line.planCost; else pIn.focus(); }
-  } else if (t.classList.contains('gen-plan-input')) {
-    line.planCost = parseFloat(t.value) || 0; line.planCustom = true; line.planKey = 'custom';
-    const pSel = document.querySelector(`.gen-plan-select[data-line-idx="${idx}"]`);
-    if (pSel) pSel.value = 'custom';
+  else if (t.classList.contains('gen-plan-select')) { line.planKey = t.value; line.planCustom = (t.value === 'custom'); recalcDerivedDefaults(); renderLinesUI(); if (line.planCustom) document.querySelector(`.gen-plan-input[data-line-idx="${idx}"]`)?.focus(); }
+  else if (t.classList.contains('gen-plan-input')) {
+    const wasVal2 = line.planKey === 'val2'; line.planCost = parseFloat(t.value) || 0; line.planCustom = true; line.planKey = 'custom';
+    if (wasVal2) { renderLinesUI(); document.querySelector(`.gen-plan-input[data-line-idx="${idx}"]`)?.focus(); }
+    else { const pSel = document.querySelector(`.gen-plan-select[data-line-idx="${idx}"]`); if (pSel) pSel.value = 'custom'; }
   } else if (t.classList.contains('gen-tax-input')) { line.taxes = parseFloat(t.value) || 0; line.taxesCustom = true; }
   else if (t.classList.contains('gen-device-search')) { renderDeviceOptions(idx, t.value); return; }
   else if (t.classList.contains('gen-retail-input')) line.deviceRetail = parseFloat(t.value) || 0;
-  else if (t.classList.contains('gen-credit-select')) {
+  else if (t.classList.contains('gen-offer-select')) {
+    line.offerMode = t.value; line.offerChargedCustom = line.offerReimbursedCustom = false;
+    if (t.value === 'byod') { line.deviceId = ''; line.deviceName = 'None'; line.deviceRetail = 0; line.deviceCredit = 0; line.creditMode = 'none'; }
+    recalcDerivedDefaults(); renderLinesUI();
+  } else if (t.classList.contains('gen-credit-select')) {
     line.creditMode = t.value;
-    const cIn = document.querySelector(`.gen-credit-input[data-line-idx="${idx}"]`);
-    if (t.value === 'none') { line.deviceCredit = 0; if (cIn) cIn.value = ''; }
-    else if (t.value === 'custom') { if (cIn) cIn.focus(); }
-    else if (t.value.startsWith('recent:')) {
-      const r = getRecentBics(genState.carrier, line.deviceId)[Number(t.value.split(':')[1])];
-      line.deviceCredit = r ? Number(r.amount) : 0; if (cIn) cIn.value = line.deviceCredit || '';
-    }
-  } else if (t.classList.contains('gen-credit-input')) {
-    line.deviceCredit = parseFloat(t.value) || 0;
-    line.creditMode = line.deviceCredit > 0 ? 'custom' : 'none';
-    const cSel = document.querySelector(`.gen-credit-select[data-line-idx="${idx}"]`);
-    if (cSel) cSel.value = line.creditMode;
-  }
+    if (t.value === 'none') line.deviceCredit = 0;
+    else if (t.value.startsWith('recent:')) { const r = getRecentBics(genState.carrier, line.deviceId)[Number(t.value.split(':')[1])]; line.deviceCredit = r ? Number(r.amount) : 0; }
+    syncLineRowDom(idx); if (t.value === 'custom') document.querySelector(`.gen-credit-input[data-line-idx="${idx}"]`)?.focus();
+  } else if (t.classList.contains('gen-credit-input')) line.deviceCredit = parseFloat(t.value) || 0;
   updatePreview();
 }
 
@@ -716,13 +725,18 @@ function bindLineContainerEvents() {
   });
 
   container.addEventListener('click', (e) => {
+    const modeBtn = e.target.closest('.gen-credit-mode-btn');
+    if (modeBtn) {
+      const idx = Number(modeBtn.dataset.lineIdx), line = genState.lines[idx], bics = line ? getRecentBics(genState.carrier, line.deviceId) : [];
+      if (!line) return;
+      line.creditMode = bics.length > 0 ? 'recent:0' : 'none';
+      line.deviceCredit = bics.length > 0 ? Number(bics[0].amount) : 0;
+      syncLineRowDom(idx); return updatePreview();
+    }
     const rmBtn = e.target.closest('.gen-line-remove-btn');
     if (!rmBtn || genState.lines.length <= 1) return;
     genState.lines.splice(Number(rmBtn.dataset.removeLine), 1);
-    recalcDerivedDefaults();
-    renderLinesUI();
-    syncInputsFromState();
-    updatePreview();
+    recalcDerivedDefaults(); renderLinesUI(); syncInputsFromState(); updatePreview();
   });
 }
 
@@ -770,13 +784,14 @@ export function initGeneratorEngine({ fetchCatalog } = {}) {
 
   bindInput('gen-select-term', 'change', (e) => { genState.term = e.target.value; updatePreview(); });
   bindInput('gen-input-duedate', 'input', (e) => { genState.dueDateDays = parseInt(e.target.value, 10) || 20; updatePreview(); });
-  bindInput('gen-check-mask-notices', 'change', (e) => { genState.maskNotices = e.target.checked; updatePreview(); });
-
-  bindInput('gen-input-act-charged', 'input', (e) => { genState.actFeeCharged = parseFloat(e.target.value) || 0; genState.actFeeChargedCustom = true; updatePreview(); });
-  bindInput('gen-input-act-reimbursed', 'input', (e) => { genState.actFeeReimbursed = parseFloat(e.target.value) || 0; genState.actFeeReimbursedCustom = true; updatePreview(); });
-  bindInput('gen-input-apy-charged', 'input', (e) => { genState.apyDelayCharged = parseFloat(e.target.value) || 0; genState.apyDelayChargedCustom = true; updatePreview(); });
-  bindInput('gen-input-apy-reimbursed', 'input', (e) => { genState.apyDelayReimbursed = parseFloat(e.target.value) || 0; genState.apyDelayReimbursedCustom = true; updatePreview(); });
-  bindInput('gen-input-nonreimbursed', 'input', (e) => { genState.otherNonReimbursed = parseFloat(e.target.value) || 0; updatePreview(); });
+  bindInput('gen-select-autopay', 'change', (e) => {
+    genState.autopayType = e.target.value;
+    const apOpt = AUTOPAY_MATRIX[genState.carrier]?.[e.target.value];
+    if (apOpt) genState.autopayMethod = apOpt.sheetLabel;
+    recalcDerivedDefaults(); renderLinesUI(); syncInputsFromState(); updatePreview();
+  });
+  bindInput('gen-input-autopay', 'input', (e) => { genState.autopayMethod = e.target.value; updatePreview(); });
+  bindInput('gen-check-mask-notices', 'change', (e) => { genState.maskNotices = e.target.checked; renderLinesUI(); updatePreview(); });
 
   bindInput('btn-gen-print', 'click', printGeneratorSheet);
   bindInput('btn-gen-reset', 'click', openResetModal);

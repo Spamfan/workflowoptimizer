@@ -1,6 +1,6 @@
 # BILL GENERATOR SPECIFICATION
 ### Subsystem: `js-generator.js`
-### Document Version: `v0.1.13`
+### Document Version: `v0.1.14`
 
 ---
 
@@ -36,10 +36,12 @@
   * Options: `Yes, Checking`, `Yes, Debit`, `No autopay` (all carriers), plus `Paying cash in person` (TMO only). Defaults: `Yes, Checking` (ATT/VZW), `Yes, Debit` (TMO).
   * Per-line surcharges added to non-custom plans: ATT (`+$0`/`+$5`/`+$10`), VZW (`+$0`/`+$10`/`+$10`), TMO (`+$0`/`+$0`/`+$5`/`+$10`).
   * Sheet label auto-fill (editable): `CHECKING ACCT` / `DEBIT CARD` per carrier matrix (`No autopay` keeps discount-eligible method label: `CHECKING ACCT` for ATT/VZW, `DEBIT CARD` for TMO).
-* **Global Settings:**
-  * `Financing Term (yr)`: `<select>` with `3`, `2`, `N/A` (defaults: `3` ATT/VZW, `2` TMO).
-  * `First Bill Due (days)`: defaults `20` (ATT/TMO), `14` (VZW).
-  * `White-out bill notices?`: VZW/TMO only, default `true`.
+* **AT&T Value 2.0 12-Month Offer (`Yes, Phone` | `Yes, BYOD` | `No`):**
+  * Eligible **only** for `att` + `Value 2.0` (`val2`) on `1–3` total lines (`1L: $20`, `2L: $15`, `3L: $5` off/line; `4–6L`: `$0`, hidden). Excluded on non-`Value 2.0` plans and `vzw`/`tmo`.
+  * `Yes, BYOD` adds `+$5/mo` discount (`1L: $25`, `2L: $20`, `3L: $10`) and auto-resets that line's device to `None` (`$0`).
+  * `Plan` input displays the post-offer monthly price (`$30/mo` Checking, `$25/mo` BYOD); `Value 2.0 Offer` `Charged`/`Reimbursed` carry the offer credit to model the ~40-day carrier delay.
+* **Account-Wide Details (Bottom Card below `+ Add Line N`):**
+  * Houses `Financing Term (yr)` (`3`/`2`/`N/A`, defaults `3` ATT/VZW, `2` TMO), `First Bill Due (days)` (`20` ATT/TMO, `14` VZW), `Autopay?`, `Autopay label:`, and `White-out bill notices?` (VZW/TMO only, default `true`).
 
 ---
 
@@ -51,12 +53,13 @@
   * `ov-num-area`: `top: 3.50%; left: 40.40%; font-size: 2.00cqi; transform: translate(-50%, -50%);`
   * `ov-num-prefix`: `top: 3.50%; left: 48.00%; font-size: 2.00cqi; transform: translate(-50%, -50%);`
   * `ov-num-line`: `top: 3.50%; left: 57.00%; font-size: 2.00cqi; transform: translate(-50%, -50%);`
-* `extraLines` (`ov-extra-lines`): `top: 4.95%; left: 37.60%; max-width: 37.5%; font-size: 1.22cqi;` — renders Lines 2–4 below `Your Number` (`+ Name: XXX-XXX-XXXX`, or partial `+ Name` / `+ XXX-XXX-XXXX`; blank lines skipped; Lines 5–6 omitted from sheet overlay while retained in totals).
+* `extraLines` (`ov-extra-lines`): `top: 4.85%; left: 40.40%; max-width: 34.5%; font-size: 1.15cqi;` — renders Lines 2–4 below `Your Number` (`+ Name: XXX-XXX-XXXX`, or partial `+ Name` / `+ XXX-XXX-XXXX`; blank lines skipped; Lines 5–6 omitted from sheet overlay while retained in totals).
 * `planCost` (`ov-plan`): `top: 7.20%; left: 16.30%; font-size: 2.00cqi; transform: translate(-50%, -50%);`
 * `deviceNet` (`ov-device`): `top: 7.30%; left: 26.00%; font-size: 2.00cqi; transform: translate(-50%, -50%);`
 * `taxes` (`ov-taxes`): `top: 7.30%; left: 35.40%; font-size: 2.00cqi; transform: translate(-50%, -50%);`
 * `monthlyTotal` (`ov-monthly`): `top: 7.20%; left: 82.50%; font-size: 2.00cqi; transform: translate(-50%, -50%);`
 * `term` (`ov-term`): `top: 7.20%; left: 90.80%; font-size: 2.00cqi; transform: translate(-50%, -50%);`
+* `postOffer` (`ov-post-offer`): `top: 9.65%; right: 6.20%; font-size: 1.45cqi; transform: translateY(-50%);` — ATT only when total 12-mo offer credit `> 0`, rendering `Becomes ~$XX/mo on M/D/YY`.
 * `autopayMethod` (`ov-autopay`): `top: 14.00%; left: 3.60%; font-size: 1.55cqi; transform: translateY(-50%);` (Left-anchored).
 * `dueDateDays` (`ov-duedate`): `top: 13.80%; left: 60.50%; font-size: 2.00cqi; transform: translate(-50%, -50%);`
 * AT&T 4-Bill Overlays:
@@ -74,7 +77,7 @@
   * Active when `No autopay` (any carrier) or `Paying cash in person` (TMO) is selected.
   * `.ov-autopay-strike-line1`: `top: 11.20%; left: 4.20%; width: 90.80%;` across pre-printed AutoPay line 1.
   * `.ov-autopay-strike-line2`: `top: 14.05%; left: 4.20%; width: 38.20%;` across `[AUTOPAY LABEL] and paperless billing to email.` (stops before `"First bill is due in..."`).
-  * `.ov-autopay-callout`: `top: 8.55%; left: 33.80%;` right of `TAXES/FEES`, rendering an inline SVG left-elbow downward arrow pointing after `"BY END OF TOMORROW,"` beside `"(Optional $N Discount)"` (`N = surchargePerLine * lineCount`).
+  * `.ov-autopay-callout`: `top: 9.45%; left: 41.20%;` below `ov-extra-lines`, rendering a compact inline SVG left-elbow downward arrow pointing after `"BY END OF TOMORROW,"` beside `"(Optional $N Discount)"` (`N = surchargePerLine * lineCount`).
 * **Catalog Device Picker & `localStorage` Recents:**
   * Reads `data-stats.json` alphabetically by `name`: ATT uses `attMO !== null`; VZW uses `vzwMO !== null`; TMO filters `tmoMOADP !== null || tmoMO !== null` and strictly reads `tmoMOADP` (`null`/`0` → `0`, no fallback to `tmoMO`, ignores `tmoDP`).
   * Searchable combobox matches `name` and `abbr` (max 10 results); empty query shows up to 3 carrier recents (`crimson_gen_recent_devices_v1`) + `None` (or first 10 alphabetical + `None`).
@@ -86,23 +89,23 @@
 ### 5. SECTION SUPPRESSION & MASKING OVERRIDES
 * **Layer Z-Stack:** `doc-generator-back.png` (`z-index: 1`, full 8.5x11 base), `#gen-preview-mask` (`z-index: 5`), `.gen-overlay-item` (`z-index: 10`).
 * **Default Suppression:** For `vzw` and `tmo`, a solid white masking rectangle (`#ffffff`, `top: 24.4%; height: 24.8%;`) covers top-sheet Y: 24.4% to 49.2%, concealing notices and comparison circles without clipping the dashed cut line.
-* **Manual Override Toggle:** A "White-out bill notices?" checkbox (`maskNotices`) allows unmasking VZW and TMO sections. When unchecked, the white mask hides, allowing reps to handwrite on the raw pre-printed lines.
+* **Manual Override Toggle:** A "White-out bill notices?" checkbox (`maskNotices`) allows unmasking VZW and TMO sections. While checked (`true`), per-line `Autopay Discount Delays`, `Activation Fees`, and `Other (rare)` UI rows remain hidden on VZW/TMO (leaving `Device Costs` always visible as immediate `max(0, charged - reimbursed)` net monthly). When unchecked, the white mask hides and those per-line reimbursement rows appear defaulting to `$0`.
 * **AT&T Visibility:** Always shows the full notice and calculation overlays.
 
 ---
 
 ### 6. AT&T 4-BILL CALCULATION ENGINE
-* **AT&T Reimbursement Inputs:**
-  * `Activation Fees` (`Charged` | `Reimbursed`): default `35 * lineCount` (override-locked on manual edit).
-  * `Autopay delay charges` (`Charged` | `Reimbursed`): default `10 * lineCount` (Checking), `5 * lineCount` (Debit), `0` (No autopay) (override-locked on manual edit).
-  * `Other Non-Reimbursed ($)`: manual input, default `0`.
+* **Meta Model (Ongoing vs. One-Time Credits & 40-Day Delay):**
+  * **Ongoing Charges/Credits (per line):** `Device Costs` (retail vs. BIC), `Value 2.0 Offer`, `Autopay Discount Delays`, and `Other (rare)`. AT&T omits Walmart/promo bill credits for ~40 days, inflating Bill 1 and Carrier Estimates (`Bills 1–4`) until credits begin applying.
+  * **One-Time Charges/Credits (per line):** `Activation Fees` (ATT default `35`/`35`) and `Other (rare)` (`0`/`0`). AT&T knows one-time charges apply only to Bill 1 (so `Carrier Estimates` Bills 2–4 exclude them).
 * **Multi-Line Formulas:**
   * `lineDeviceNet = Math.max(0, deviceRetail - deviceCredit)`; `lineDeviceDiscount = Math.min(deviceRetail, Math.max(0, deviceCredit))`.
   * `monthlyTotal = Math.ceil(totalPlan + totalDeviceNet + totalTaxes)`.
-  * `reimbursedActual = totalDeviceDiscount + actFeeReimbursed + apyDelayReimbursed`; `reimbursedDisplay = Math.floor(reimbursedActual)`.
-  * `nonReimbursedActual = Math.max(0, actFeeCharged - actFeeReimbursed) + Math.max(0, apyDelayCharged - apyDelayReimbursed) + Math.max(0, otherNonReimbursed)`.
+  * `reimbursedActual = sum(lineDeviceDiscount + offerReimb + apyDelayReimb + otherOngoingReimb + actFeeReimb + otherOneTimeReimb)`; `reimbursedDisplay = Math.floor(reimbursedActual)`.
+  * `nonReimbursedActual = sum(max(0, charged - reimbursed))` across `offer`, `apyDelay`, `otherOngoing`, `actFee`, and `otherOneTime`.
   * `bill1Actual = Math.ceil(monthlyTotal + reimbursedActual + nonReimbursedActual)`; `carrierBill1 = ${bill1Actual} ✓`.
-  * `bill2Actual`–`bill4Actual`: `${monthlyTotal}-X`; `carrierSubsequent = Math.ceil(monthlyTotal + totalDeviceDiscount + apyDelayReimbursed)`.
+  * `bill2Actual`–`bill4Actual`: `${monthlyTotal}-X`; `carrierSubsequent = Math.ceil(monthlyTotal + sum(lineDeviceDiscount + offerReimb + apyDelayReimb + otherOngoingReimb))`.
+  * `postOfferMonthly` (ATT only when `totalOfferReimb > 0`): `Math.ceil(totalPlan + totalDeviceNet + totalTaxes + totalOfferReimb)` rendered as `Becomes ~$XX/mo on M/D/YY` (today + 12 months).
 * **`Reset all` Behavior:** Top-left caution button triggers a 4-way dismissible confirmation modal (`Cancel`, backdrop, `Escape`, browser Back/`popstate`). Confirming restores default 1-line `att` state, clears `crimson_gen_state_v1`, and preserves `localStorage` recent devices and recent BICs.
 
 ---
@@ -121,4 +124,4 @@
 ### 8. INTEGRATION BOUNDARIES & CACHE BUSTING
 * **Module Ownership:** `js-generator.js` self-mounts `#generator-view` during `initGeneratorEngine({ fetchCatalog })`, manages multi-line state, catalog/BIC recents, pricing math, and sheet overlay rendering, and receives `fetchCatalog` from `js-app.js`.
 * **Document Engine Handoff:** Dispatches print jobs directly via `window.print()`.
-* **Cache Busting:** Central registry `versions.json` pins module and stylesheet query strings (`js-generator.js` `v0.1.8`, `css-core.css` `v0.1.0`, `css-generator.css` `v0.1.1`); `js-generator.js` dynamically pins `doc-generator-back.png?v=${GENERATOR_VERSION}`.
+* **Cache Busting:** Central registry `versions.json` pins module and stylesheet query strings (`js-generator.js` `v0.1.9`, `css-core.css` `v0.1.0`, `css-generator.css` `v0.1.2`); `js-generator.js` dynamically pins `doc-generator-back.png?v=${GENERATOR_VERSION}`.
