@@ -34,6 +34,9 @@
   against the latest memory catalog.  
 * **Instant Session Hydration:** Commits directly notify `js-app.js`  
   and `js-print.js` to update in-memory catalog caches immediately.  
+* **Mirror Deploy Trigger:** REST API commits of `data-stats.json` to  
+  `main` also trigger `.github/workflows/deploy.yml` to deploy the  
+  Firebase Hosting mirror (`spamfan-wfo.firebaseapp.com`) within ~30–60s.  
 
 ---
 

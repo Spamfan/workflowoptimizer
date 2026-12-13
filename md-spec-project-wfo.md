@@ -1,6 +1,6 @@
 # WORKFLOW OPTIMIZER (WFO)
 ### Prototype Crimson
-### Living Design Document (LDD) V45
+### Living Design Document (LDD) V46
 
 ---
 
@@ -236,6 +236,14 @@ Replace with
   (such as `doc-ths.png`) mandate strictly zero  
   outer margins and padding in DOM viewports  
   and `@media print` rules.  
+* **Dual-Host Deployment & Relative Paths:**  
+  Primary host on GitHub Pages (`/workflowoptimizer/`)  
+  with automated Firebase Hosting mirror at  
+  `https://spamfan-wfo.firebaseapp.com/` via  
+  `.github/workflows/deploy.yml` (`spamfan-wfo`) and  
+  `firebase.json` for Walmart kiosk proxy resilience.  
+  All internal asset and data paths must remain  
+  relative (`./`) to resolve on both hosts.  
 
 ---
 
@@ -258,6 +266,7 @@ Replace with
 * **`js-print.js`:** `v0.1.22`  
 
 #### File Tree
+* `.github/workflows/deploy.yml`
 * `css-core.css`
 * `css-docs.css`
 * `css-generator.css`
@@ -273,6 +282,7 @@ Replace with
 * `doc-ths.png`
 * `doc-vzw-trade.png`
 * `doc-warp.png`
+* `firebase.json`
 * `img-tut-att.png`
 * `img-tut-tmo.png`
 * `img-tut-vzw.png`
