@@ -6,8 +6,9 @@
 ### 1. ACCESS & DEV GATING
 * **Self-Mounted DOM:** `initManagerEngine()` self-mounts `#manager-view`, `#mgr-add-modal`, `#mgr-settings-modal`, and `#mgr-diff-modal` into `document.body`.  
 * **Dev Gating:** Access strictly requires `crimson_dev_mode === 'true'`.  
-* **Dashboard Trigger:** Accessed via `#btn-manage-reports` in  
-  Dashboard View, switching active view to `#manager-view`.  
+* **Dashboard Trigger:** Accessed via the dev-gated 4th  
+  Dashboard card (`#btn-manage-reports`, "Manage Reports"),  
+  switching active view to `#manager-view`.  
 * **Navigation:** Top nav back button cleanly returns to `#dashboard-view`.  
 
 ---

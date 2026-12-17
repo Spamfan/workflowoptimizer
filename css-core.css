@@ -1,4 +1,4 @@
-/* Prototype Crimson - css-core.css v0.1.0 */
+/* Prototype Crimson - css-core.css v0.1.1 */
 
 :root {
   --bg-color: #f0f2f5;
@@ -360,6 +360,16 @@ body {
   display: none;
 }
 
+.login-backup-domain {
+  max-width: 340px;
+  width: 100%;
+  font-size: 0.94rem;
+  line-height: 1.45;
+  color: var(--text-sub);
+}
+
+.login-backup-link { color: var(--text-main); font-weight: 700; }
+
 /* --- DASHBOARD VIEW --- */
 #dashboard-view {
   width: 100%;
@@ -406,41 +416,62 @@ body {
 
 /* --- DASHBOARD CARDS --- */
 .dash-card {
+  position: relative;
   background-color: var(--card-bg);
   border-radius: 18px;
-  padding: 24px;
-  min-height: 250px;
+  padding: 24px 28px;
+  min-height: 170px;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
   border: 1px solid rgba(0, 0, 0, 0.05);
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  justify-content: flex-start;
+  gap: 14px;
+  cursor: pointer;
+  user-select: none;
+  transition: transform 0.15s, box-shadow 0.2s, border-color 0.2s;
+}
+
+.dash-card:hover,
+.dash-card:focus-visible {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.1);
+  border-color: rgba(24, 119, 242, 0.35);
+  outline: none;
+}
+
+.card-arrow-icon {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 16px;
+  height: 16px;
+  color: #9ca3af;
 }
 
 .card-header {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  margin-bottom: 14px;
+  gap: 12px;
+  padding-right: 22px;
+}
+
+.card-icon-svg {
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  color: #111827;
 }
 
 .card-title {
-  font-size: 1.25rem;
+  font-size: 1.35rem;
   font-weight: 700;
   color: var(--text-main);
 }
 
-.card-body {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 12px;
-}
-
 .card-desc-text {
   color: var(--text-sub);
-  font-size: 0.88rem;
+  font-size: 0.92rem;
   line-height: 1.45;
 }
 

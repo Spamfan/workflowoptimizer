@@ -1,18 +1,19 @@
-// Prototype Crimson - js-print.js (v0.1.23)
+// Prototype Crimson - js-print.js (v0.1.24)
 // Print Likely EDLP Price Engine
 
-export const PRINT_VERSION = "v0.1.23";
+export const PRINT_VERSION = "v0.1.24";
 
 const PRINT_TOP_HTML = `<div id="print-view" style="display: none;">
   <div class="print-controls-bar">
     <div class="print-controls-left">
       <button id="btn-print-reset" class="pill-btn btn-reset-caution" title="Reset list to defaults"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg><span>Reset all</span></button>
-      <button id="btn-print-undo" class="pill-btn btn-secondary btn-history-ctrl" title="Undo (Ctrl+Z)" disabled>↶ Undo <span class="hotkey-hint">(Ctrl+Z)</span></button>
-      <button id="btn-print-redo" class="pill-btn btn-secondary btn-history-ctrl" title="Redo (Ctrl+Y)" disabled>↷ Redo <span class="hotkey-hint">(Ctrl+Y)</span></button>
+      <button id="btn-print-undo" class="pill-btn btn-secondary btn-history-ctrl" title="Undo (Ctrl+Z)" disabled><span>↶ Undo</span><span class="hotkey-hint">(Ctrl+Z)</span></button>
+      <button id="btn-print-redo" class="pill-btn btn-secondary btn-history-ctrl" title="Redo (Ctrl+Y)" disabled><span>↷ Redo</span><span class="hotkey-hint">(Ctrl+Y)</span></button>
     </div>
     <div style="flex: 1;"></div>
     <div class="print-controls-right"><button id="btn-toggle-other-devices" class="pill-btn btn-secondary">Show other devices</button><button id="btn-print-sheet" class="pill-btn btn-primary btn-print-sheet">Print Sheet</button></div>
   </div>
+  <div class="print-status-row"><button id="btn-ping-trigger" class="btn-status-trigger" type="button" title="Click to refresh prices"><span id="ping-icon" class="ping-status-icon"></span><span id="ping-last-checked-text">Checked for price updates just now</span></button></div>
   <div class="print-instruction-hint-external">Left click an entry to change its highlight level, remove it from the list with right-click.</div>
   <div id="print-zoom-controls" class="print-zoom-controls" style="display: none;">
     <button type="button" id="btn-zoom-fit" class="pill-btn btn-secondary btn-zoom-ctrl">Fit Page</button>

@@ -1,4 +1,4 @@
-// Prototype Crimson - js-app.js (v0.1.41)
+// Prototype Crimson - js-app.js (v0.1.42)
 // Master Router, Unified View Coordinator & Lifecycle Controller
 
 const _reg = window.__CRIMSON_VERSIONS__ || await fetch('./versions.json?t=' + Date.now()).then(r => r.ok ? r.json() : ({})).catch(() => ({}));
@@ -33,8 +33,6 @@ const loginView = document.getElementById('login-view');
 const dashboardView = document.getElementById('dashboard-view');
 const btnLogout = document.getElementById('btn-logout');
 const btnBack = document.getElementById('btn-back');
-const btnPrintEdlps = document.getElementById('btn-print-edlps');
-const cardPrintTitle = document.getElementById('card-print-title');
 const versionText = document.getElementById('version-text');
 const btnManageReports = document.getElementById('btn-manage-reports');
 
@@ -52,7 +50,7 @@ export function syncDevModeUI() {
   }
   const manageBtn = document.getElementById('btn-manage-reports');
   if (manageBtn) {
-    manageBtn.style.display = devActive ? 'inline-flex' : 'none';
+    manageBtn.style.display = devActive ? 'flex' : 'none';
   }
   const toggleDevEl = document.getElementById('toggle-dev-mode');
   if (toggleDevEl) {
@@ -152,9 +150,6 @@ window.addEventListener('popstate', (e) => {
 
 
 // Live Price Update Trigger & Timestamp Engine
-const btnPingTrigger = document.getElementById('btn-ping-trigger');
-const pingIcon = document.getElementById('ping-icon');
-const pingLastCheckedText = document.getElementById('ping-last-checked-text');
 let lastPingTimestamp = null;
 let relativeTimeTimer = null;
 let isFetchingPing = false;
@@ -173,6 +168,8 @@ function formatRelativeTime(timestamp) {
 }
 
 function updateRelativeTimeDisplay() {
+  const pingLastCheckedText = document.getElementById('ping-last-checked-text');
+  const pingIcon = document.getElementById('ping-icon');
   if (!pingLastCheckedText || isFetchingPing) return;
   if (!lastPingTimestamp) {
     pingLastCheckedText.textContent = 'Checked for price updates just now';
@@ -196,7 +193,9 @@ function updateRelativeTimeDisplay() {
   }
 }
 
-async function fetchPing() {
+async function fetchPing(reloadPrintSheet = false) {
+  const pingIcon = document.getElementById('ping-icon');
+  const pingLastCheckedText = document.getElementById('ping-last-checked-text');
   if (isFetchingPing) return;
   isFetchingPing = true;
   if (pingIcon) {
@@ -211,6 +210,10 @@ async function fetchPing() {
     const minDelay = new Promise(resolve => setTimeout(resolve, 600));
     const [data] = await Promise.all([fetchCatalog(), minDelay]);
     cachedStats = data;
+    if (reloadPrintSheet) {
+      printMod.updatePrintCatalogCache(data);
+      printMod.renderPrintDocument(false);
+    }
     lastPingTimestamp = Date.now();
     isFetchingPing = false;
     updateRelativeTimeDisplay();
@@ -222,12 +225,6 @@ async function fetchPing() {
       pingIcon.style.display = 'none';
     }
   }
-}
-
-if (btnPingTrigger) {
-  btnPingTrigger.addEventListener('click', () => {
-    fetchPing();
-  });
 }
 
 if (relativeTimeTimer) clearInterval(relativeTimeTimer);
@@ -242,6 +239,10 @@ function handleNavBack() {
 }
 
 printMod.initPrintEngine();
+const btnPingTrigger = document.getElementById('btn-ping-trigger');
+if (btnPingTrigger) {
+  btnPingTrigger.addEventListener('click', () => fetchPing(true));
+}
 docsMod.initDocsEngine();
 genMod.initGeneratorEngine({ fetchCatalog });
 mgrMod.initManagerEngine({ fetchCatalog, setCachedCatalog, updatePrintCatalogCache: printMod.updatePrintCatalogCache });
@@ -287,7 +288,10 @@ document.addEventListener('click', (e) => {
   const { action, viewTarget, modalTarget, actionIntent } = actionEl.dataset;
   if (action === 'view') {
     if (viewTarget) switchView(viewTarget);
-    if (actionIntent === 'print-edlps') printMod.openPrintPreview('');
+    if (actionIntent === 'print-edlps') {
+      printMod.openPrintPreview('');
+      fetchPing(false);
+    }
   } else if (action === 'open-modal') {
     if (modalTarget === 'manifest-modal') {
       showManifestModal();
@@ -303,6 +307,14 @@ document.addEventListener('click', (e) => {
   } else if (action === 'logout') {
     authMod.logout();
   }
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  const card = e.target.closest('.dash-card[role="button"]');
+  if (!card) return;
+  e.preventDefault();
+  card.click();
 });
 
 const toggleDevModeInput = document.getElementById('toggle-dev-mode');
@@ -325,14 +337,9 @@ window.addEventListener('keydown', (e) => {
 authMod.initAuth({
   onSuccess: () => {
     isAuthenticated = true;
-    if (cardPrintTitle) cardPrintTitle.textContent = "Recent EDLP Reports";
-    if (btnPrintEdlps) btnPrintEdlps.disabled = false;
     switchView('dashboard-view');
-    fetchPing();
   }
 });
-
-if (cardPrintTitle) cardPrintTitle.textContent = "Recent EDLP Reports";
 
 syncDevModeUI();
 history.replaceState({ view: 'login-view' }, '', '');

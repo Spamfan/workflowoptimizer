@@ -33,6 +33,9 @@
   disclaimer with inline terms of use link button.  
 * **Input & Feedback:** Single 6-digit passcode field;  
   inline error alert if invalid; auto-submit on 6 digits.  
+* **Backup Domain Notice:** Below `.login-card`, displays  
+  conditional host-aware fallback link (`spamfan.github.io/wfo`  
+  when hosted on Firebase; `spamfan-wfo.firebaseapp.com` otherwise).  
 * **Terms of Use Modal:** Centered overlay card  
   (`#terms-modal`) containing the 5-point terms and  
   disclaimers (unofficial status, as-is disclaimer,  

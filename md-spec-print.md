@@ -15,10 +15,11 @@
 * **Header Architecture:** Title is bold "Recent EDLP  
   Reports (internal use only)" with early development  
   disclaimer immediately underneath.  
-* **External Interactive Hint:** Tutorial hint  
-  resides outside the sheet preview, situated between  
-  navigation controls and the paper viewport. Aligns  
-  left within 8.5in document bounds and is completely  
+* **External Sync Status & Interactive Hint:** Live price  
+  update trigger (`#btn-ping-trigger`) and tutorial hint  
+  reside outside the sheet preview, situated between  
+  navigation controls and the paper viewport. Both align  
+  left within 8.5in document bounds and are completely  
   suppressed from print media output.  
 * **Total Installment Pricing:** AT&T and Verizon  
   EDLPs calculate as total installment prices over  
@@ -73,8 +74,8 @@
   strictly when `#print-comment-editor` is actively focused,  
   and hides immediately on `blur` or outside selection.  
 * **50-Step History Stack:** In-memory stack supporting  
-  up to 50 undo/redo states via compact pill controls  
-  with hotkey hints (`Ctrl+Z`, `Ctrl+Y`).  
+  up to 50 undo/redo states via narrow stacked pill controls  
+  with hotkey hints (`Ctrl+Z`, `Ctrl+Y`) underneath.  
 * **Reset Confirmation Modal:** "Reset list to defaults"  
   triggers a 4-way dismissible confirmation modal  
   (Cancel, backdrop click, Escape, popstate) before  

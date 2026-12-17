@@ -1,4 +1,4 @@
-/* Prototype Crimson - css-print.css v0.1.1 */
+/* Prototype Crimson - css-print.css v0.1.2 */
 
 .print-controls-right {
   display: flex;
@@ -21,7 +21,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 16px;
+  margin-bottom: 10px;
   flex-wrap: wrap;
 }
 
@@ -44,9 +44,10 @@
 }
 
 .hotkey-hint {
-  font-size: 0.74rem;
+  font-size: 0.66rem;
   opacity: 0.7;
-  margin-left: 3px;
+  margin-left: 0;
+  line-height: 1;
   font-weight: 500;
 }
 
@@ -177,6 +178,14 @@
 
 .print-disclaimer-pill svg {
   flex-shrink: 0;
+}
+
+.print-status-row {
+  width: 100%;
+  max-width: 8.5in;
+  display: flex;
+  align-items: center;
+  margin-bottom: 6px;
 }
 
 .print-instruction-hint-external {
@@ -314,12 +323,17 @@
   }
 }
 
-.btn-history-ctrl {
+.print-controls-bar .pill-btn.btn-history-ctrl {
   background-color: transparent;
   color: var(--text-main);
   border-color: var(--border);
-  padding: 6px 12px;
-  font-size: 0.82rem;
+  flex-direction: column;
+  gap: 1px;
+  padding: 4px 12px;
+  height: auto;
+  min-height: 38px;
+  font-size: 0.8rem;
+  line-height: 1.1;
 }
 
 .btn-history-ctrl:disabled {
@@ -697,6 +711,7 @@
   #other-devices-drawer,
   #print-toast-container,
   #print-zoom-controls,
+  .print-status-row,
   .print-instruction-hint,
   .print-instruction-hint-external {
     display: none !important;

@@ -1,7 +1,7 @@
-// Prototype Crimson - js-auth.js (v0.1.2)
+// Prototype Crimson - js-auth.js (v0.1.3)
 // Gatekeeper Passcode Validation
 
-export const AUTH_VERSION = "v0.1.2";
+export const AUTH_VERSION = "v0.1.3";
 
 const PASSCODE_SECRET = atob('MTAyMDMw'); // "102030"
 const SESSION_PIN_KEY = "wfo_session_pin";
@@ -57,6 +57,15 @@ export function initAuth({ onSuccess }) {
   const pinInput = document.getElementById('pin-input');
   const pinError = document.getElementById('pin-error');
   const btnEnter = document.getElementById('btn-enter');
+  const backupEl = document.getElementById('login-backup-domain');
+
+  if (backupEl) {
+    const host = window.location.hostname || '';
+    const isFirebase = host.endsWith('.firebaseapp.com') || host.endsWith('.web.app');
+    const url = isFirebase ? 'https://spamfan.github.io/wfo' : 'https://spamfan-wfo.firebaseapp.com';
+    const label = isFirebase ? 'spamfan.github.io/wfo' : 'spamfan-wfo.firebaseapp.com';
+    backupEl.innerHTML = `Unable to access in store? Try our backup domain: <a class="login-backup-link" href="${url}" target="_self">${label}</a>`;
+  }
 
   if (pinInput) pinInput.focus();
 

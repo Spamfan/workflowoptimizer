@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en" data-version="v0.1.41">
+<html lang="en" data-version="v0.1.42">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="version" content="v0.1.41">
+  <meta name="version" content="v0.1.42">
   <title>Workflow Optimizer</title>
   <style id="boot-anti-fouc">body { opacity: 0; }</style>
   <script>window.__CRIMSON_VERSIONS_PROMISE__ = fetch('./versions.json?t=' + Date.now()).then(r => r.ok ? r.json() : null).catch(() => null);</script>
@@ -60,6 +60,7 @@
       </div>
       <div id="pin-error">Incorrect Passcode</div>
     </div>
+    <p id="login-backup-domain" class="login-backup-domain"></p>
   </div>
 
   <!-- DASHBOARD VIEW -->
@@ -70,50 +71,44 @@
     </div>
 
     <div class="dashboard-grid">
-      <!-- Card 1: Recent EDLP Reports -->
-      <div class="dash-card">
+      <!-- Card 1: Take Home Sheets -->
+      <div id="card-generator" class="dash-card" data-action="view" data-view-target="generator-view" role="button" tabindex="0">
+        <svg class="card-arrow-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"></line><polyline points="7 7 17 7 17 17"></polyline></svg>
         <div class="card-header">
-          <h2 id="card-print-title" class="card-title">Recent EDLP Reports</h2>
+          <svg class="card-icon-svg" viewBox="0 0 36 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="32" height="22" rx="3"></rect><line x1="7" y1="9" x2="21" y2="9"></line><line x1="7" y1="14" x2="18" y2="14"></line><line x1="23" y1="14" x2="29" y2="14"></line><line x1="7" y1="19" x2="11" y2="19"></line><line x1="15" y1="19" x2="19" y2="19"></line><line x1="23" y1="19" x2="29" y2="19"></line></svg>
+          <h2 class="card-title">Take Home Sheets</h2>
         </div>
-        <div class="card-body">
-          <div class="card-status-row">
-            <button id="btn-ping-trigger" class="btn-status-trigger" type="button" title="Click to refresh prices">
-              <span id="ping-icon" class="ping-status-icon"></span>
-              <span id="ping-last-checked-text">Checked for price updates just now</span>
-            </button>
-          </div>
-          <p class="card-desc-text">View and print EDLPs for your store's devices, manually updated by other OSL workers. This tool is only for internal use and may give inaccurate numbers, always verify costs directly in ESP before closing a sale.</p>
-          <div class="card-actions-col">
-            <button id="btn-manage-reports" class="pill-btn btn-dev-manage" type="button" style="display: none;">Manage Reports (Developer)</button>
-            <button id="btn-print-edlps" class="pill-btn btn-primary" data-action="view" data-view-target="print-view" data-action-intent="print-edlps" type="button">Print EDLPs</button>
-          </div>
-        </div>
+        <p class="card-desc-text">Offboard your customer quickly with helpful and accurate information.</p>
       </div>
 
-      <!-- Card 2: Print something else -->
-      <div class="dash-card">
+      <!-- Card 2: Document Hub -->
+      <div id="card-docs" class="dash-card" data-action="view" data-view-target="docs-view" role="button" tabindex="0">
+        <svg class="card-arrow-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"></line><polyline points="7 7 17 7 17 17"></polyline></svg>
         <div class="card-header">
-          <h2 class="card-title">Print something else</h2>
+          <svg class="card-icon-svg" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h10l5 5v13H9z"></path><path d="M19 6v5h5"></path><path d="M6 10v16h14"></path><path d="M3 13v16h14"></path><line x1="12" y1="14" x2="20" y2="14"></line><line x1="12" y1="18" x2="20" y2="18"></line><line x1="12" y1="21" x2="17" y2="21"></line></svg>
+          <h2 class="card-title">Document Hub</h2>
         </div>
-        <div class="card-body">
-          <p class="card-desc-text">Print unofficial documents like Warp Call Guides, Intake Sheets, and Take Home Sheets.</p>
-          <div class="card-actions-col">
-            <button id="btn-open-docs" class="pill-btn btn-primary" data-action="view" data-view-target="docs-view" type="button">Browse Documents</button>
-          </div>
-        </div>
+        <p class="card-desc-text">Print WARP guides, intake papers, and other helpful custom documents.</p>
       </div>
 
-      <!-- Card 3: Bill generator (beta) -->
-      <div class="dash-card">
+      <!-- Card 3: EDLP Report -->
+      <div id="card-print" class="dash-card" data-action="view" data-view-target="print-view" data-action-intent="print-edlps" role="button" tabindex="0">
+        <svg class="card-arrow-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"></line><polyline points="7 7 17 7 17 17"></polyline></svg>
         <div class="card-header">
-          <h2 class="card-title">Bill generator (beta)</h2>
+          <svg class="card-icon-svg" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h11v11L15 27 4 16 16 4z"></path><circle cx="22.5" cy="9.5" r="1.5"></circle></svg>
+          <h2 id="card-print-title" class="card-title">EDLP Report</h2>
         </div>
-        <div class="card-body">
-          <p class="card-desc-text">Create a Take Home Sheet for your customer. (In development)</p>
-          <div class="card-actions-col">
-            <button id="btn-open-generator" class="pill-btn btn-primary" data-action="view" data-view-target="generator-view" type="button">Create A Take Home Sheet</button>
-          </div>
+        <p class="card-desc-text">View, customize, and print the latest EDLPs for your store's inventory.</p>
+      </div>
+
+      <!-- Card 4: Manage Reports (Dev Only) -->
+      <div id="btn-manage-reports" class="dash-card" role="button" tabindex="0" style="display: none;">
+        <svg class="card-arrow-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"></line><polyline points="7 7 17 7 17 17"></polyline></svg>
+        <div class="card-header">
+          <svg class="card-icon-svg" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 4h9v9L12 23 3 14 13 4z"></path><circle cx="18.5" cy="8.5" r="1.2"></circle><circle cx="23.5" cy="20" r="3"></circle><path d="M18.5 28a5.5 5.5 0 0 1 10 0"></path></svg>
+          <h2 class="card-title">Manage Reports</h2>
         </div>
+        <p class="card-desc-text">Update the latest EDLPs for everyone. (Administrator only)</p>
       </div>
     </div>
   </div>
