@@ -33,6 +33,9 @@
   disclaimer with inline terms of use link button.  
 * **Input & Feedback:** Single 6-digit passcode field;  
   inline error alert if invalid; auto-submit on 6 digits.  
+  Native HTML `autofocus` is omitted; JS focuses `#pin-input`  
+  with `{ preventScroll: true }` to prevent mobile viewport  
+  scroll jumps on load and invalid-PIN refocus.  
 * **Backup Domain Notice:** Below `.login-card`, displays  
   conditional host-aware fallback link (`spamfan.github.io/wfo`  
   when hosted on Firebase; `spamfan-wfo.firebaseapp.com` otherwise).  

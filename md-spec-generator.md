@@ -1,6 +1,6 @@
 # BILL GENERATOR SPECIFICATION
 ### Subsystem: `js-generator.js`
-### Document Version: `v0.1.14`
+### Document Version: `v0.1.15`
 
 ---
 
@@ -19,9 +19,9 @@
   * The customer PIN / Passcode must NEVER be entered into UI inputs, DOM attributes, state objects, or browser storage.
   * The digital interface omits the field entirely; the physical print output renders an untouched underline designated strictly for customer manual pen-entry.
 * **PII & Storage Policy:**
-  * Active `genState` (quote fields, customer names, phone numbers, and configuration) persists in `localStorage` (`crimson_gen_state_v1`) with a rolling 60-minute TTL (`lastUpdated` refreshed on user edits).
-  * Snapshots older than 60 minutes auto-expire and clear back to defaults on load or view re-entry.
-  * `Reset all` opens a confirmation modal allowing reps to clear the active 60-minute session between customers while preserving catalog recents.
+  * Active `genState` (quote fields, customer names, phone numbers, and configuration) persists in `localStorage` (`crimson_gen_state_v1`) with a rolling 6-hour TTL (`lastUpdated` refreshed on user edits).
+  * Snapshots older than 6 hours auto-expire and clear back to defaults on load or view re-entry.
+  * `Reset all` opens a confirmation modal allowing reps to clear the active 6-hour session between customers while preserving catalog recents.
 
 ---
 
@@ -122,6 +122,6 @@
 ---
 
 ### 8. INTEGRATION BOUNDARIES & CACHE BUSTING
-* **Module Ownership:** `js-generator.js` self-mounts `#generator-view` during `initGeneratorEngine({ fetchCatalog })`, manages multi-line state, catalog/BIC recents, pricing math, and sheet overlay rendering, and receives `fetchCatalog` from `js-app.js`.
+* **Module Ownership:** `js-generator.js` self-mounts `#generator-view` during `initGeneratorEngine({ fetchCatalog })`, exposes `focusGeneratorName()` (called by `js-app.js` on `generator-view` entry to focus Line 1 Customer Name with `{ preventScroll: true }`), manages multi-line state, catalog/BIC recents, pricing math, and sheet overlay rendering, and receives `fetchCatalog` from `js-app.js`.
 * **Document Engine Handoff:** Dispatches print jobs directly via `window.print()`.
-* **Cache Busting:** Central registry `versions.json` pins module and stylesheet query strings (`js-generator.js` `v0.1.9`, `css-core.css` `v0.1.0`, `css-generator.css` `v0.1.2`); `js-generator.js` dynamically pins `doc-generator-back.png?v=${GENERATOR_VERSION}`.
+* **Cache Busting:** Central registry `versions.json` pins module and stylesheet query strings (`js-generator.js` `v0.1.10`, `css-core.css` `v0.1.2`, `css-generator.css` `v0.1.2`); `js-generator.js` dynamically pins `doc-generator-back.png?v=${GENERATOR_VERSION}`.

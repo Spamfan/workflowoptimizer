@@ -1,4 +1,4 @@
-/* Prototype Crimson - css-core.css v0.1.1 */
+/* Prototype Crimson - css-core.css v0.1.2 */
 
 :root {
   --bg-color: #f0f2f5;
@@ -378,6 +378,7 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
+  outline: none;
 }
 
 .header-section {
@@ -429,14 +430,14 @@ body {
   gap: 14px;
   cursor: pointer;
   user-select: none;
-  transition: transform 0.15s, box-shadow 0.2s, border-color 0.2s;
+  transition: transform 0.15s ease-out, box-shadow 0.15s ease-out, border-color 0.15s ease-out;
 }
 
 .dash-card:hover,
 .dash-card:focus-visible {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.1);
-  border-color: rgba(24, 119, 242, 0.35);
+  transform: translateY(-3px) scale(1.018);
+  box-shadow: 0 12px 28px rgba(24, 119, 242, 0.22), 0 0 0 2px rgba(24, 119, 242, 0.38);
+  border-color: rgba(24, 119, 242, 0.65);
   outline: none;
 }
 
@@ -473,6 +474,13 @@ body {
   color: var(--text-sub);
   font-size: 0.92rem;
   line-height: 1.45;
+}
+
+.card-desc-disclaimer {
+  display: block;
+  font-style: italic;
+  font-size: 0.85rem;
+  margin-top: 2px;
 }
 
 .card-status-row {

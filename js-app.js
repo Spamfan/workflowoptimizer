@@ -1,17 +1,17 @@
-// Prototype Crimson - js-app.js (v0.1.42)
+// Prototype Crimson - js-app.js (v0.2.0)
 // Master Router, Unified View Coordinator & Lifecycle Controller
 
 const _reg = window.__CRIMSON_VERSIONS__ || await fetch('./versions.json?t=' + Date.now()).then(r => r.ok ? r.json() : ({})).catch(() => ({}));
 const _v = (k, fb) => ((_reg.modules?.[k] || fb) + '').replace(/^v/, '');
 const [authMod, docsMod, genMod, mgrMod, printMod] = await Promise.all([
-  import(`./js-auth.js?v=${_v('js-auth.js', '0.1.2')}`),
+  import(`./js-auth.js?v=${_v('js-auth.js', '0.1.4')}`),
   import(`./js-docs.js?v=${_v('js-docs.js', '0.1.7')}`),
-  import(`./js-generator.js?v=${_v('js-generator.js', '0.1.7')}`),
-  import(`./js-manager.js?v=${_v('js-manager.js', '0.1.4')}`),
-  import(`./js-print.js?v=${_v('js-print.js', '0.1.22')}`)
+  import(`./js-generator.js?v=${_v('js-generator.js', '0.1.10')}`),
+  import(`./js-manager.js?v=${_v('js-manager.js', '0.1.6')}`),
+  import(`./js-print.js?v=${_v('js-print.js', '0.1.24')}`)
 ]);
 
-export const APP_VERSION = _reg.app || "v0.1.41";
+export const APP_VERSION = _reg.app || "v0.2.0";
 
 export function getRuntimeVersions() {
   const mods = _reg.modules || {};
@@ -117,9 +117,11 @@ export function switchView(targetViewId, pushState = true) {
   if (currentView === 'dashboard-view') {
     if (btnLogout) btnLogout.style.display = 'inline-flex';
     if (btnBack) btnBack.style.display = 'none';
+    if (dashboardView) dashboardView.focus({ preventScroll: true });
   } else if (currentView === 'print-view' || currentView === 'docs-view' || currentView === 'generator-view' || currentView === 'manager-view') {
     if (btnLogout) btnLogout.style.display = 'none';
     if (btnBack) btnBack.style.display = 'inline-flex';
+    if (currentView === 'generator-view') genMod.focusGeneratorName();
   } else {
     if (btnLogout) btnLogout.style.display = 'none';
     if (btnBack) btnBack.style.display = 'none';

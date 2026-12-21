@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en" data-version="v0.1.42">
+<html lang="en" data-version="v0.2.0">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="version" content="v0.1.42">
+  <meta name="version" content="v0.2.0">
   <title>Workflow Optimizer</title>
   <style id="boot-anti-fouc">body { opacity: 0; }</style>
   <script>window.__CRIMSON_VERSIONS_PROMISE__ = fetch('./versions.json?t=' + Date.now()).then(r => r.ok ? r.json() : null).catch(() => null);</script>
@@ -15,7 +15,7 @@
   <div id="top-left-controls">
     <button id="btn-back" class="pill-btn btn-back" data-action="nav-back" style="display: none;">← BACK</button>
     <button id="btn-logout" class="pill-btn btn-logout" data-action="logout" style="display: none;">LOG OUT</button>
-    <div id="version-text" class="version-badge" data-action="open-modal" data-modal-target="manifest-modal" title="Tap to inspect module versions">Crimson v0.1.41 <span class="badge-chevron">▾</span></div>
+    <div id="version-text" class="version-badge" data-action="open-modal" data-modal-target="manifest-modal" title="Tap to inspect module versions">Crimson v0.2.0 <span class="badge-chevron">▾</span></div>
   </div>
 
   <div id="top-right-hub">
@@ -50,7 +50,7 @@
         By using this software, you are agreeing to its <button id="btn-terms" class="btn-inline-link" data-action="open-modal" data-modal-target="terms-modal" type="button">terms of use</button>.
       </p>
       <div class="login-capsule">
-        <input type="tel" id="pin-input" class="login-input" placeholder="Passcode" maxlength="6" autofocus style="-webkit-text-security: disc;">
+        <input type="tel" id="pin-input" class="login-input" placeholder="Passcode" maxlength="6" style="-webkit-text-security: disc;">
         <button id="btn-enter" class="btn-enter-arrow" type="button" aria-label="Enter">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
             <line x1="5" y1="12" x2="19" y2="12"></line>
@@ -64,7 +64,7 @@
   </div>
 
   <!-- DASHBOARD VIEW -->
-  <div id="dashboard-view" style="display: none;">
+  <div id="dashboard-view" tabindex="-1" style="display: none;">
     <div class="header-section">
       <h1 class="main-title">workflow optimizer</h1>
       <p class="main-subtitle">an unofficial resource for WSP employees</p>
@@ -76,16 +76,16 @@
         <svg class="card-arrow-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"></line><polyline points="7 7 17 7 17 17"></polyline></svg>
         <div class="card-header">
           <svg class="card-icon-svg" viewBox="0 0 36 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="32" height="22" rx="3"></rect><line x1="7" y1="9" x2="21" y2="9"></line><line x1="7" y1="14" x2="18" y2="14"></line><line x1="23" y1="14" x2="29" y2="14"></line><line x1="7" y1="19" x2="11" y2="19"></line><line x1="15" y1="19" x2="19" y2="19"></line><line x1="23" y1="19" x2="29" y2="19"></line></svg>
-          <h2 class="card-title">Take Home Sheets</h2>
+          <h2 class="card-title">Take Home Sheets (Beta)</h2>
         </div>
-        <p class="card-desc-text">Offboard your customer quickly with helpful and accurate information.</p>
+        <p class="card-desc-text">Offboard your customer quickly with accurate information.</p>
       </div>
 
       <!-- Card 2: Document Hub -->
       <div id="card-docs" class="dash-card" data-action="view" data-view-target="docs-view" role="button" tabindex="0">
         <svg class="card-arrow-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"></line><polyline points="7 7 17 7 17 17"></polyline></svg>
         <div class="card-header">
-          <svg class="card-icon-svg" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h10l5 5v13H9z"></path><path d="M19 6v5h5"></path><path d="M6 10v16h14"></path><path d="M3 13v16h14"></path><line x1="12" y1="14" x2="20" y2="14"></line><line x1="12" y1="18" x2="20" y2="18"></line><line x1="12" y1="21" x2="17" y2="21"></line></svg>
+          <svg class="card-icon-svg" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4h10l5 5v13H11z"></path><path d="M21 4v5h5"></path><path d="M11 7H8v18h15v-3"></path><path d="M8 10H5v18h15v-3"></path><line x1="14" y1="12" x2="23" y2="12"></line><line x1="14" y1="15.5" x2="23" y2="15.5"></line><line x1="14" y1="19" x2="20" y2="19"></line></svg>
           <h2 class="card-title">Document Hub</h2>
         </div>
         <p class="card-desc-text">Print WARP guides, intake papers, and other helpful custom documents.</p>
@@ -98,7 +98,7 @@
           <svg class="card-icon-svg" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h11v11L15 27 4 16 16 4z"></path><circle cx="22.5" cy="9.5" r="1.5"></circle></svg>
           <h2 id="card-print-title" class="card-title">EDLP Report</h2>
         </div>
-        <p class="card-desc-text">View, customize, and print the latest EDLPs for your store's inventory.</p>
+        <p class="card-desc-text">Customize and print the latest EDLPs for your store's inventory.<span class="card-desc-disclaimer">(Internal use only, prices may be inaccurate.)</span></p>
       </div>
 
       <!-- Card 4: Manage Reports (Dev Only) -->
@@ -268,7 +268,7 @@
   </div>
 
   <script type="module">
-    const fb = { app: 'v0.1.41', modules: { 'css-core.css': 'v0.1.0', 'css-docs.css': 'v0.1.0', 'css-generator.css': 'v0.1.0', 'css-manager.css': 'v0.1.0', 'css-print.css': 'v0.1.0', 'css-scanner.css': 'v0.1.0', 'index.html': 'v0.1.41', 'js-app.js': 'v0.1.41', 'js-auth.js': 'v0.1.2', 'js-docs.js': 'v0.1.7', 'js-generator.js': 'v0.1.7', 'js-manager.js': 'v0.1.4', 'js-print.js': 'v0.1.22' } };
+    const fb = { app: 'v0.2.0', modules: { 'css-core.css': 'v0.1.2', 'css-docs.css': 'v0.1.0', 'css-generator.css': 'v0.1.2', 'css-manager.css': 'v0.1.1', 'css-print.css': 'v0.1.2', 'css-scanner.css': 'v0.1.0', 'index.html': 'v0.2.0', 'js-app.js': 'v0.2.0', 'js-auth.js': 'v0.1.4', 'js-docs.js': 'v0.1.7', 'js-generator.js': 'v0.1.10', 'js-manager.js': 'v0.1.6', 'js-print.js': 'v0.1.24' } };
     const show = () => document.getElementById('boot-anti-fouc')?.remove();
     const reg = (await window.__CRIMSON_VERSIONS_PROMISE__) || fb;
     window.__CRIMSON_VERSIONS__ = reg;

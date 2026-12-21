@@ -1,6 +1,6 @@
 # WORKFLOW OPTIMIZER (WFO)
 ### Prototype Crimson
-### Living Design Document (LDD) V47
+### Living Design Document (LDD) V48
 
 ---
 
@@ -250,18 +250,18 @@ Replace with
 ### 6. BASELINE FLOOR & FILE TREE
 
 #### Version Floor
-* **App (Prototype Crimson):** `v0.1.42`  
-* **`css-core.css`:** `v0.1.1`  
+* **App (Prototype Crimson):** `v0.2.0`  
+* **`css-core.css`:** `v0.1.2`  
 * **`css-docs.css`:** `v0.1.0`  
-* **`css-generator.css`:** `v0.1.1`  
+* **`css-generator.css`:** `v0.1.2`  
 * **`css-manager.css`:** `v0.1.1`  
 * **`css-print.css`:** `v0.1.2`  
 * **`css-scanner.css`:** `v0.1.0`  
-* **`index.html`:** `v0.1.42`  
-* **`js-app.js`:** `v0.1.42`  
-* **`js-auth.js`:** `v0.1.3`  
+* **`index.html`:** `v0.2.0`  
+* **`js-app.js`:** `v0.2.0`  
+* **`js-auth.js`:** `v0.1.4`  
 * **`js-docs.js`:** `v0.1.7`  
-* **`js-generator.js`:** `v0.1.8`  
+* **`js-generator.js`:** `v0.1.10`  
 * **`js-manager.js`:** `v0.1.6`  
 * **`js-print.js`:** `v0.1.24`  
 

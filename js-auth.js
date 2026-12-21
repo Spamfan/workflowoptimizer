@@ -1,7 +1,7 @@
-// Prototype Crimson - js-auth.js (v0.1.3)
+// Prototype Crimson - js-auth.js (v0.1.4)
 // Gatekeeper Passcode Validation
 
-export const AUTH_VERSION = "v0.1.3";
+export const AUTH_VERSION = "v0.1.4";
 
 const PASSCODE_SECRET = atob('MTAyMDMw'); // "102030"
 const SESSION_PIN_KEY = "wfo_session_pin";
@@ -67,7 +67,7 @@ export function initAuth({ onSuccess }) {
     backupEl.innerHTML = `Unable to access in store? Try our backup domain: <a class="login-backup-link" href="${url}" target="_self">${label}</a>`;
   }
 
-  if (pinInput) pinInput.focus();
+  if (pinInput) pinInput.focus({ preventScroll: true });
 
   const submitAuth = (pinVal) => {
     if (isValidAuth(pinVal)) {
@@ -79,7 +79,7 @@ export function initAuth({ onSuccess }) {
     if (pinError) pinError.style.display = 'block';
     if (pinInput) {
       pinInput.value = '';
-      pinInput.focus();
+      pinInput.focus({ preventScroll: true });
     }
     return false;
   };

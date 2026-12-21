@@ -1,7 +1,7 @@
-// Prototype Crimson - js-generator.js (v0.1.9)
+// Prototype Crimson - js-generator.js (v0.1.10)
 // Customer Quote & 2-Up Take Home Sheet Generator Engine
 
-export const GENERATOR_VERSION = "v0.1.9";
+export const GENERATOR_VERSION = "v0.1.10";
 const MAX_LINES = 6;
 
 const GEN_HEAD_HTML = `<div id="generator-view" style="display: none;">
@@ -45,13 +45,13 @@ const GEN_ATT_OVERLAYS_HTML = `<div class="gen-overlay-item ov-reimbursed gen-at
 function mountGeneratorDOM() {
   if (!document.getElementById('generator-view')) {
     document.body.insertAdjacentHTML('beforeend', GEN_HEAD_HTML + GEN_SETTINGS_HTML + GEN_STAGE_HTML + GEN_ATT_OVERLAYS_HTML +
-      `<div id="gen-reset-modal" class="modal-overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="gen-reset-modal-title"><div class="gen-reset-card"><h3 id="gen-reset-modal-title" class="gen-reset-title">Reset all generator fields?</h3><p class="gen-reset-desc">This clears the current quote and your 60-minute saved session back to defaults. Saved recent devices and BICs will be kept.</p><div class="gen-reset-actions"><button type="button" id="btn-gen-reset-cancel" class="pill-btn">Cancel</button><button type="button" id="btn-gen-reset-confirm" class="pill-btn btn-reset-caution">Reset all</button></div></div></div>`);
+      `<div id="gen-reset-modal" class="modal-overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="gen-reset-modal-title"><div class="gen-reset-card"><h3 id="gen-reset-modal-title" class="gen-reset-title">Reset all generator fields?</h3><p class="gen-reset-desc">This clears the current quote and your 6-hour saved session back to defaults. Saved recent devices and BICs will be kept.</p><div class="gen-reset-actions"><button type="button" id="btn-gen-reset-cancel" class="pill-btn">Cancel</button><button type="button" id="btn-gen-reset-confirm" class="pill-btn btn-reset-caution">Reset all</button></div></div></div>`);
   }
 }
 const STORAGE_KEY_RECENT_DEVICES = 'crimson_gen_recent_devices_v1';
 const STORAGE_KEY_RECENT_BICS = 'crimson_gen_recent_bics_v1';
 const STORAGE_KEY_STATE = 'crimson_gen_state_v1';
-const STATE_TTL_MS = 60 * 60 * 1000;
+const STATE_TTL_MS = 6 * 60 * 60 * 1000;
 let engineInitialized = false;
 let resetModalOpen = false;
 let lastActivityAt = 0;
@@ -752,6 +752,10 @@ function closeResetModal({ fromPopstate = false } = {}) {
   const m = document.getElementById('gen-reset-modal');
   if (m) m.style.display = 'none';
   if (!fromPopstate && history.state?.genModal === 'reset') { try { history.back(); } catch {} }
+}
+export function focusGeneratorName() {
+  const input = document.querySelector('.gen-line-name[data-line-idx="0"]');
+  if (input) input.focus({ preventScroll: true });
 }
 export function initGeneratorEngine({ fetchCatalog } = {}) {
   mountGeneratorDOM();
