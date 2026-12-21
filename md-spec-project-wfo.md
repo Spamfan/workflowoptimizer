@@ -1,6 +1,6 @@
 # WORKFLOW OPTIMIZER (WFO)
 ### Prototype Crimson
-### Living Design Document (LDD) V48
+### Living Design Document (LDD) V49
 
 ---
 
@@ -9,7 +9,10 @@
 #### The Loop
 1. **Sprint Plan (SP):** Scope & target files.  
    *End prompt:* "Reply 'yes' to proceed to Tech Spec."  
-2. **Tech Spec (TS):** Functions & logic diffs.  
+2. **Tech Spec (TS):** Functions & logic diffs  
+   plus numbered `Patch X/Y` outlines per file  
+   (alphabetical, method, `Find → Replace` line  
+   counts, single scope; no patch code blocks).  
    *End prompt:* "Reply 'yes' to proceed to Execution."  
 3. **Execution:** Authorized delivery via Mode A or Mode B.  
 
@@ -49,7 +52,12 @@
   Spec, the LLM must pre-audit all proposed  
   patches against Mode A constraints (anchors  
   2–4 lines, standard ≤15 lines, range payload  
-  ≤40 lines, zero bridging) before execution.  
+  ≤40 lines, zero bridging, zero unmodified  
+  pass-through, single-scope boundary,  
+  first-match uniqueness verified verbatim,  
+  trailing whitespace `  ` fidelity, and  
+  Standard-first: no Range Match when ≤15  
+  lines) before execution.  
 
 #### Delivery Pathways (Mode A vs Mode B)
 
@@ -250,6 +258,10 @@ Replace with
 ### 6. BASELINE FLOOR & FILE TREE
 
 #### Version Floor
+* *Note:* `versions.json` is the live  
+  authoritative module registry; tag stale  
+  floor entries `[FLOOR LAG]` (non-blocking)  
+  on Inbound Check and sync on LDD bumps.  
 * **App (Prototype Crimson):** `v0.2.0`  
 * **`css-core.css`:** `v0.1.2`  
 * **`css-docs.css`:** `v0.1.0`  

@@ -1,6 +1,6 @@
 # BILL GENERATOR SPECIFICATION
 ### Subsystem: `js-generator.js`
-### Document Version: `v0.1.15`
+### Document Version: `v0.1.16`
 
 ---
 
@@ -19,7 +19,7 @@
   * The customer PIN / Passcode must NEVER be entered into UI inputs, DOM attributes, state objects, or browser storage.
   * The digital interface omits the field entirely; the physical print output renders an untouched underline designated strictly for customer manual pen-entry.
 * **PII & Storage Policy:**
-  * Active `genState` (quote fields, customer names, phone numbers, and configuration) persists in `localStorage` (`crimson_gen_state_v1`) with a rolling 6-hour TTL (`lastUpdated` refreshed on user edits).
+  * Active `genState` (quote fields, customer names, phone numbers, and configuration) persists in `localStorage` (`crimson_gen_state_v1`) with a rolling 6-hour TTL (`savedAt` refreshed on user edits).
   * Snapshots older than 6 hours auto-expire and clear back to defaults on load or view re-entry.
   * `Reset all` opens a confirmation modal allowing reps to clear the active 6-hour session between customers while preserving catalog recents.
 
