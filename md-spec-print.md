@@ -82,8 +82,13 @@
   restoring whitelist defaults, clearing overrides,  
   comments, and highlights.  
 * **Session Overrides:** Client state persists across  
-  refresh via unified keys `wfo_price_sheet_state` and  
-  `wfo_saved_comment` without requiring store credentials.  
+  refresh via unified keys `wfo_price_sheet_state` (including  
+  `overrideBaselines`) and `wfo_saved_comment` without  
+  requiring store credentials.  
+* **Server Price-Change Reset:** When catalog load/refresh  
+  shows a device's server price changed vs. saved baseline,  
+  the local override auto-clears with a 5s toast (no Undo  
+  button). Legacy overrides stamp baseline on first load.  
 * **Footer Notice Rules:** Manually hidden devices  
   and report comments are omitted from footer edit notices.  
   The notice `[This document was edited from the original]`  
@@ -100,7 +105,11 @@
 * **Margin Safeguards:** Enforces `0.35in 0.4in` printable buffer  
   via `@page` rules and `.print-preview-sheet` padding so prints  
   with "Margins: None" never clip against paper edges.  
-* **Silent Driver:** Background hidden `<iframe>`  
-  handles the print trigger with auto-cleanup.  
+* **Silent Driver:** Background hidden `<iframe>` awaits  
+  both stylesheet `<link>` `load`/`error` (4s cap) plus  
+  2 `requestAnimationFrame` ticks before printing, locking  
+  `#btn-print-sheet` as `"Preparing..."`, with auto-cleanup.  
+* **Loading Skeleton:** Catalog fetches render a 2-column  
+  `.skeleton-box` shimmer placeholder (`41.5% / 55%`).  
 * **Physical Bound:** Strictly enforces 1-page output:  
   `max-height: 10.8in !important; overflow: hidden !important;`  

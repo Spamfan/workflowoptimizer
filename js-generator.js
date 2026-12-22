@@ -1,7 +1,7 @@
-// Prototype Crimson - js-generator.js (v0.1.10)
+// Prototype Crimson - js-generator.js (v0.1.11)
 // Customer Quote & 2-Up Take Home Sheet Generator Engine
 
-export const GENERATOR_VERSION = "v0.1.10";
+export const GENERATOR_VERSION = "v0.1.11";
 const MAX_LINES = 6;
 
 const GEN_HEAD_HTML = `<div id="generator-view" style="display: none;">
@@ -19,6 +19,7 @@ const GEN_SETTINGS_HTML = `<div class="gen-form-section">
       <div class="gen-field-row"><label class="gen-label" for="gen-select-term">Financing Term (yr):</label><select id="gen-select-term" class="gen-select"><option value="3" selected>3</option><option value="2">2</option><option value="N/A">N/A</option></select></div>
       <div class="gen-field-row"><label class="gen-label" for="gen-input-duedate">First Bill Due (days):</label><input type="number" id="gen-input-duedate" class="gen-input" value="20"></div>
       <div class="gen-field-row"><label class="gen-label" for="gen-select-autopay">Autopay?</label><select id="gen-select-autopay" class="gen-select"></select></div>
+      <div id="gen-autopay-warning" style="display: none; align-items: flex-start; gap: 6px; margin: 2px 0 6px; font-size: 0.76rem; line-height: 1.35; color: #92400e;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 14px; height: 14px; flex-shrink: 0; margin-top: 1px;"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg><span>Cash in store may add unknown extra fees beyond losing the autopay discount.</span></div>
       <div class="gen-subrow-autopay"><label class="gen-label-xs" for="gen-input-autopay">Autopay label:</label><input type="text" id="gen-input-autopay" class="gen-input gen-input-xs" value="CHECKING ACCT"></div>
     </div>
     <div class="gen-form-section gen-non-att-only" style="display: none;">
@@ -90,20 +91,22 @@ const CARRIER_PROFILES = {
 
 const AUTOPAY_MATRIX = {
   att: {
-    checking: { label: 'Yes, Checking', surcharge: 0, sheetLabel: 'CHECKING ACCT', apyDelayPerLine: 10, strike: false },
-    debit: { label: 'Yes, Debit', surcharge: 5, sheetLabel: 'DEBIT CARD', apyDelayPerLine: 5, strike: false },
-    none: { label: 'No autopay', surcharge: 10, sheetLabel: 'CHECKING ACCT', apyDelayPerLine: 0, strike: true }
+    checking: { label: 'Yes, Checking ($10/line off)', surcharge: 0, sheetLabel: 'CHECKING ACCT', apyDelayPerLine: 10, strike: false },
+    debit: { label: 'Yes, Debit ($5/line off)', surcharge: 5, sheetLabel: 'DEBIT CARD', apyDelayPerLine: 5, strike: false },
+    none: { label: 'No autopay / Credit card ($0 off)', surcharge: 10, sheetLabel: 'CHECKING ACCT', apyDelayPerLine: 0, strike: true },
+    cash: { label: 'Paying cash in store (unknown fee)', surcharge: 10, sheetLabel: 'CHECKING ACCT', apyDelayPerLine: 0, strike: true, warning: true }
   },
   vzw: {
-    checking: { label: 'Yes, Checking', surcharge: 0, sheetLabel: 'CHECKING ACCT', apyDelayPerLine: 0, strike: false },
-    debit: { label: 'Yes, Debit', surcharge: 10, sheetLabel: 'DEBIT CARD', apyDelayPerLine: 0, strike: false },
-    none: { label: 'No autopay', surcharge: 10, sheetLabel: 'CHECKING ACCT', apyDelayPerLine: 0, strike: true }
+    checking: { label: 'Yes, Checking ($10/line off)', surcharge: 0, sheetLabel: 'CHECKING ACCT', apyDelayPerLine: 0, strike: false },
+    debit: { label: 'Yes, Debit ($0 off)', surcharge: 10, sheetLabel: 'CHECKING ACCT', apyDelayPerLine: 0, strike: true },
+    none: { label: 'No autopay / Credit card ($0 off)', surcharge: 10, sheetLabel: 'CHECKING ACCT', apyDelayPerLine: 0, strike: true },
+    cash: { label: 'Paying cash in store (unknown fee)', surcharge: 10, sheetLabel: 'CHECKING ACCT', apyDelayPerLine: 0, strike: true, warning: true }
   },
   tmo: {
-    checking: { label: 'Yes, Checking', surcharge: 0, sheetLabel: 'CHECKING ACCT', apyDelayPerLine: 0, strike: false },
-    debit: { label: 'Yes, Debit', surcharge: 0, sheetLabel: 'DEBIT CARD', apyDelayPerLine: 0, strike: false },
-    none: { label: 'No autopay', surcharge: 5, sheetLabel: 'DEBIT CARD', apyDelayPerLine: 0, strike: true },
-    cash: { label: 'Paying cash in person', surcharge: 10, sheetLabel: 'DEBIT CARD', apyDelayPerLine: 0, strike: true }
+    checking: { label: 'Yes, Checking ($5/line off)', surcharge: 0, sheetLabel: 'CHECKING ACCT', apyDelayPerLine: 0, strike: false },
+    debit: { label: 'Yes, Debit ($5/line off)', surcharge: 0, sheetLabel: 'DEBIT CARD', apyDelayPerLine: 0, strike: false },
+    none: { label: 'No autopay / Credit card ($0 off)', surcharge: 5, sheetLabel: 'DEBIT CARD', apyDelayPerLine: 0, strike: true },
+    cash: { label: 'Paying cash in store (+$5 fee)', surcharge: 10, sheetLabel: 'DEBIT CARD', apyDelayPerLine: 0, strike: true }
   }
 };
 
@@ -400,6 +403,10 @@ export function updatePreview({ skipSave = false } = {}) {
     strikeWrap.style.display = calc.autopayStrikeActive ? 'block' : 'none';
     const calloutEl = document.getElementById('ov-autopay-callout-text');
     if (calloutEl) calloutEl.textContent = `(Optional ${formatMoneyTrim(calc.autopayDiscountTotal)} Discount)`;
+  }
+  const apWarn = document.getElementById('gen-autopay-warning');
+  if (apWarn) {
+    apWarn.style.display = AUTOPAY_MATRIX[genState.carrier]?.[genState.autopayType]?.warning ? 'flex' : 'none';
   }
 
   if (genState.carrier === 'att') {

@@ -1,4 +1,4 @@
-/* Prototype Crimson - css-print.css v0.1.2 */
+/* Prototype Crimson - css-print.css v0.1.3 */
 
 .print-controls-right {
   display: flex;
@@ -128,6 +128,13 @@
   overflow: hidden;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
+
+.print-skeleton-wrap { display: flex; flex-direction: column; gap: 14px; padding: 6px 0; }
+.print-skeleton-label { font-size: 0.85rem; font-weight: 600; color: var(--text-sub); }
+.print-skeleton-grid { display: flex; justify-content: space-between; gap: 3.5%; }
+.print-skeleton-col { display: flex; flex-direction: column; gap: 10px; }
+.print-skeleton-title { height: 14px; width: 45%; margin-bottom: 4px; }
+.print-skeleton-row { height: 12px; width: 100%; }
 
 @media (max-width: 840px) {
   .print-paper-viewport {

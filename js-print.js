@@ -1,7 +1,7 @@
-// Prototype Crimson - js-print.js (v0.1.24)
+// Prototype Crimson - js-print.js (v0.1.25)
 // Print Likely EDLP Price Engine
 
-export const PRINT_VERSION = "v0.1.24";
+export const PRINT_VERSION = "v0.1.25";
 
 const PRINT_TOP_HTML = `<div id="print-view" style="display: none;">
   <div class="print-controls-bar">
@@ -53,6 +53,7 @@ let sessionCatalogCache = null;
 export function updatePrintCatalogCache(newData) {
   sessionCatalogCache = newData;
   catalogData = newData;
+  reconcileOverrideBaselines(newData);
 }
 
 async function fetchStatsCatalog() {
@@ -76,6 +77,7 @@ let catalogData = null;
 let hiddenItemKeys = new Set();
 let manualHighlights = {}; // key -> 'partial' | 'full'
 let priceOverrides = {}; // key -> price string
+let overrideBaselines = {}; // key -> server price string when override was set
 
 let isDrawerOpen = false;
 let userZoomScale = null;
@@ -92,6 +94,7 @@ function pushHistoryState() {
     hidden: Array.from(hiddenItemKeys),
     highlights: { ...manualHighlights },
     prices: { ...priceOverrides },
+    baselines: { ...overrideBaselines },
     comment: shiftComment,
     isEdited: isDocumentEdited,
     isCarriedOver: isCarriedOver
@@ -134,6 +137,7 @@ function applyHistoryState(state) {
   hiddenItemKeys = new Set(state.hidden || []);
   manualHighlights = state.highlights || {};
   priceOverrides = state.prices || {};
+  overrideBaselines = state.baselines || {};
   shiftComment = state.comment || '';
   isDocumentEdited = Boolean(state.isEdited);
   isCarriedOver = Boolean(state.isCarriedOver);
@@ -152,6 +156,7 @@ function saveSessionOverrides() {
       hidden: Array.from(hiddenItemKeys),
       highlights: manualHighlights,
       prices: priceOverrides,
+      overrideBaselines,
       comment: shiftComment,
       isEdited: isDocumentEdited,
       isCarriedOver: isCarriedOver
@@ -173,6 +178,7 @@ function loadSessionOverrides() {
       hiddenItemKeys = new Set(p.hidden || []);
       manualHighlights = p.highlights || {};
       priceOverrides = p.prices || {};
+      overrideBaselines = p.overrideBaselines || {};
       shiftComment = p.comment || '';
       isDocumentEdited = Boolean(p.isEdited);
       isCarriedOver = Boolean(p.isCarriedOver);
@@ -195,6 +201,16 @@ function clearSessionOverrides() {
     localStorage.removeItem(STORAGE_OVERRIDE_KEY);
     localStorage.removeItem(STORAGE_COMMENT_KEY);
   } catch (_) {}
+}
+
+function getServerPriceForUid(uid, catalog) {
+  const sep = uid.indexOf('_'); const carrier = uid.slice(0, sep); const dev = catalog?.devices?.[uid.slice(sep + 1)];
+  if (!dev) return null;
+  if (carrier === 'att') return getAttPrice(dev) || '$___';
+  if (carrier === 'vzw') return getVzwPrice(dev) || '$___';
+  if (carrier === 'tmo') return getTmoPrice(dev) || '$___ ($___ + $___/mo)';
+  if (carrier === 'apple') return `${getAttPrice(dev) || '$___'}, ${getVzwPrice(dev) || '$___'}, ${getTmoPrice(dev) || '$___ ($___ + $___/mo)'}`;
+  return null;
 }
 
 const calcTotal = (mo, term = 36) => Math.round((Number(mo) || 0) * term);
@@ -228,7 +244,20 @@ function getTmoPrice(dev) {
   }
   const dpStr = hasDP ? `$${dp}` : '$___';
   const moStr = hasMO ? `$${mo}` : '$___';
-  return `$${total} (${dpStr} + ${moStr}/mo)`;
+  return `${total} (${dpStr} + ${moStr}/mo)`;
+}
+function reconcileOverrideBaselines(catalog) {
+  const resetItems = []; let changed = false;
+  for (const uid of Object.keys(priceOverrides)) {
+    const now = getServerPriceForUid(uid, catalog);
+    if (now === null) continue;
+    if (overrideBaselines[uid] === undefined) { overrideBaselines[uid] = now; changed = true; continue; }
+    if (overrideBaselines[uid] === now) continue;
+    const dev = catalog.devices[uid.slice(uid.indexOf('_') + 1)];
+    resetItems.push({ model: dev?.abbr || dev?.name || uid, newPrice: now });
+    delete priceOverrides[uid]; delete overrideBaselines[uid]; changed = true;
+  }
+  if (changed) saveSessionOverrides(); if (resetItems.length) spawnPriceResetToast(resetItems);
 }
 
 const isVaporized = (dev, name) => /iPhone\s*(11|12|13)(?!\d)/i.test(dev?.name || name);
@@ -324,6 +353,7 @@ export function initPrintEngine() {
       hiddenItemKeys.clear();
       manualHighlights = {};
       priceOverrides = {};
+      overrideBaselines = {};
       shiftComment = '';
       isCarriedOver = false;
       isDocumentEdited = false;
@@ -409,6 +439,7 @@ export async function openPrintPreview(storeNum, storeSecret = '') {
   hiddenItemKeys.clear();
   manualHighlights = {};
   priceOverrides = {};
+  overrideBaselines = {};
   historyStack = [];
   historyIndex = -1;
 
@@ -416,7 +447,8 @@ export async function openPrintPreview(storeNum, storeSecret = '') {
 
   const sheetContainer = document.getElementById('print-preview-sheet');
   if (sheetContainer) {
-    sheetContainer.innerHTML = '<div style="padding: 40px; text-align: center; color: var(--text-sub, #606770);">Loading device catalog...</div>';
+    const skelRows = '<div class="skeleton-box print-skeleton-title"></div>' + '<div class="skeleton-box print-skeleton-row"></div>'.repeat(8);
+    sheetContainer.innerHTML = `<div class="print-skeleton-wrap"><div class="print-skeleton-label">Loading EDLP catalog...</div><div class="print-skeleton-grid"><div class="print-skeleton-col" style="flex: 0 0 41.5%;">${skelRows}</div><div class="print-skeleton-col" style="flex: 0 0 55%;">${skelRows}</div></div></div>`;
   }
 
   try {
@@ -429,6 +461,7 @@ export async function openPrintPreview(storeNum, storeSecret = '') {
     return;
   }
 
+  reconcileOverrideBaselines(catalogData);
   if (!hasSavedOverrides) {
     applyDefaultVisibleKeys(catalogData);
   }
@@ -655,8 +688,10 @@ export function renderPrintDocument(pushToHistory = true) {
       if (newVal !== null) {
         if (newVal.trim() === '') {
           delete priceOverrides[uid];
+          delete overrideBaselines[uid];
         } else {
           priceOverrides[uid] = newVal.trim();
+          overrideBaselines[uid] = getServerPriceForUid(uid, catalogData) ?? '';
         }
         isDocumentEdited = true;
         saveSessionOverrides();
@@ -826,6 +861,19 @@ function spawnHideToast(deviceName) {
       setTimeout(() => { if (toast.parentNode) toast.remove(); }, 200);
     }
   }, 3000);
+}
+function spawnPriceResetToast(items) {
+  const container = document.getElementById('print-toast-container');
+  if (!container || !items.length) return;
+  while (container.children.length >= 5) container.removeChild(container.firstChild);
+  const toast = Object.assign(document.createElement('div'), { className: 'print-toast' });
+  toast.innerHTML = items.length === 1
+    ? `<span>Updated <b>${escapeHtml(items[0].model)}</b> to latest price (${escapeHtml(items[0].newPrice)})</span>`
+    : `<span>Updated <b>${items.length}</b> prices to latest catalog</span>`;
+  let sx = 0;
+  toast.addEventListener('touchstart', (e) => { if (e.touches?.[0]) sx = e.touches[0].clientX; }, { passive: true });
+  toast.addEventListener('touchend', (e) => { if (e.changedTouches?.[0] && Math.abs(e.changedTouches[0].clientX - sx) > 40) { toast.classList.add('dismissing'); setTimeout(() => toast.remove(), 200); } }, { passive: true });
+  container.appendChild(toast); setTimeout(() => { if (toast.parentNode) { toast.classList.add('dismissing'); setTimeout(() => toast.remove(), 200); } }, 5000);
 }
 
 function escapeHtml(str) {
@@ -1006,59 +1054,34 @@ function initPaperZoomControls() {
 export function triggerSilentPrint() {
   const sheet = document.getElementById('print-preview-sheet');
   if (!sheet) return;
-
-  const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-  if (isMobile) {
-    window.print();
-    return;
-  }
-
+  if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) { window.print(); return; }
+  const btn = document.getElementById('btn-print-sheet');
+  const origLabel = btn ? btn.textContent : 'Print Sheet';
+  if (btn) { btn.disabled = true; btn.textContent = 'Preparing...'; }
+  const resetBtn = () => { if (btn) { btn.disabled = false; btn.textContent = origLabel; } };
   const iframe = document.createElement('iframe');
-  iframe.style.position = 'fixed';
-  iframe.style.right = '0';
-  iframe.style.bottom = '0';
-  iframe.style.width = '0';
-  iframe.style.height = '0';
-  iframe.style.border = '0';
+  Object.assign(iframe.style, { position: 'fixed', right: '0', bottom: '0', width: '0', height: '0', border: '0' });
   document.body.appendChild(iframe);
-
   const mods = window.__CRIMSON_VERSIONS__?.modules || {};
   const coreVer = (mods['css-core.css'] || '0.1.0').replace(/^v/, '');
   const printVer = (mods['css-print.css'] || '0.1.0').replace(/^v/, '');
   const doc = iframe.contentWindow.document;
   doc.open();
-  doc.write(`
-    <!DOCTYPE html>
-    <html>
-      <head>
-        <title>Likely EDLPs</title>
-        <link rel="stylesheet" href="css-core.css?v=${coreVer}">
-        <link rel="stylesheet" href="css-print.css?v=${printVer}">
-        <style>
-          .print-row.is-hidden { display: none !important; }
-          @page { size: letter portrait; margin: 0.35in 0.4in; }
-          #print-preview-sheet {
-            padding: 0.35in 0.4in !important;
-            box-sizing: border-box !important;
-            border: none !important;
-            box-shadow: none !important;
-            margin: 0 !important;
-            width: 100% !important;
-          }
-        </style>
-      </head>
-      <body>
-        <div id="print-preview-sheet" class="print-preview-sheet" style="border: none !important; box-shadow: none !important; margin: 0 !important; width: 100% !important;">
-          ${sheet.innerHTML}
-        </div>
-      </body>
-    </html>
-  `);
+  doc.write(`<!DOCTYPE html><html><head><title>Likely EDLPs</title>
+    <link rel="stylesheet" href="css-core.css?v=${coreVer}">
+    <link rel="stylesheet" href="css-print.css?v=${printVer}">
+    <style>.print-row.is-hidden{display:none!important;}@page{size:letter portrait;margin:0.35in 0.4in;}#print-preview-sheet{padding:0.35in 0.4in!important;box-sizing:border-box!important;border:none!important;box-shadow:none!important;margin:0!important;width:100%!important;}</style>
+    </head><body><div id="print-preview-sheet" class="print-preview-sheet" style="border:none!important;box-shadow:none!important;margin:0!important;width:100%!important;">${sheet.innerHTML}</div></body></html>`);
   doc.close();
-
-  iframe.contentWindow.focus();
-  setTimeout(() => {
-    iframe.contentWindow.print();
-    setTimeout(() => { iframe.remove(); }, 5000);
-  }, 400);
+  const links = Array.from(doc.querySelectorAll('link[rel="stylesheet"]'));
+  const cssReady = Promise.all(links.map(l => l.sheet ? Promise.resolve() : new Promise(r => { l.addEventListener('load', r, { once: true }); l.addEventListener('error', r, { once: true }); })));
+  const raf = (fn) => (iframe.contentWindow?.requestAnimationFrame || window.requestAnimationFrame)(fn);
+  Promise.race([cssReady, new Promise(r => setTimeout(r, 4000))])
+    .then(() => new Promise(r => raf(() => raf(r))))
+    .then(() => {
+      resetBtn();
+      if (iframe.contentWindow) { iframe.contentWindow.focus(); iframe.contentWindow.print(); }
+    })
+    .catch(() => { resetBtn(); })
+    .finally(() => { resetBtn(); setTimeout(() => iframe.remove(), 5000); });
 }

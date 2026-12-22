@@ -1,6 +1,6 @@
 # WORKFLOW OPTIMIZER (WFO)
 ### Prototype Crimson
-### Living Design Document (LDD) V49
+### Living Design Document (LDD) V50
 
 ---
 
@@ -262,20 +262,20 @@ Replace with
   authoritative module registry; tag stale  
   floor entries `[FLOOR LAG]` (non-blocking)  
   on Inbound Check and sync on LDD bumps.  
-* **App (Prototype Crimson):** `v0.2.0`  
-* **`css-core.css`:** `v0.1.2`  
+* **App (Prototype Crimson):** `v0.2.1`  
+* **`css-core.css`:** `v0.1.3`  
 * **`css-docs.css`:** `v0.1.0`  
 * **`css-generator.css`:** `v0.1.2`  
 * **`css-manager.css`:** `v0.1.1`  
-* **`css-print.css`:** `v0.1.2`  
+* **`css-print.css`:** `v0.1.3`  
 * **`css-scanner.css`:** `v0.1.0`  
-* **`index.html`:** `v0.2.0`  
-* **`js-app.js`:** `v0.2.0`  
+* **`index.html`:** `v0.2.1`  
+* **`js-app.js`:** `v0.2.1`  
 * **`js-auth.js`:** `v0.1.4`  
 * **`js-docs.js`:** `v0.1.7`  
-* **`js-generator.js`:** `v0.1.10`  
+* **`js-generator.js`:** `v0.1.11`  
 * **`js-manager.js`:** `v0.1.6`  
-* **`js-print.js`:** `v0.1.24`  
+* **`js-print.js`:** `v0.1.25`  
 
 #### File Tree
 * `.github/workflows/deploy.yml`

@@ -1,21 +1,26 @@
 <!DOCTYPE html>
-<html lang="en" data-version="v0.2.0">
+<html lang="en" data-version="v0.2.1">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="version" content="v0.2.0">
+  <meta name="version" content="v0.2.1">
   <title>Workflow Optimizer</title>
-  <style id="boot-anti-fouc">body { opacity: 0; }</style>
+  <style id="boot-anti-fouc">
+    body > :not(#boot-loader) { display: none !important; }
+    #boot-loader { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: #f0f2f5; color: #1c1e21; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 0.95rem; font-weight: 600; z-index: 9999; }
+    #boot-loader .boot-spinner { width: 32px; height: 32px; border: 3px solid #dadddf; border-top-color: #1877f2; border-radius: 50%; animation: bootSpin 0.7s linear infinite; }
+    @keyframes bootSpin { to { transform: rotate(360deg); } }
+  </style>
   <script>window.__CRIMSON_VERSIONS_PROMISE__ = fetch('./versions.json?t=' + Date.now()).then(r => r.ok ? r.json() : null).catch(() => null);</script>
   <script async src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 </head>
 <body>
+  <div id="boot-loader" role="status" aria-live="polite"><div class="boot-spinner"></div><div>Loading Workflow Optimizer...</div></div>
 
   <!-- Top Bar Navigation -->
   <div id="top-left-controls">
     <button id="btn-back" class="pill-btn btn-back" data-action="nav-back" style="display: none;">← BACK</button>
     <button id="btn-logout" class="pill-btn btn-logout" data-action="logout" style="display: none;">LOG OUT</button>
-    <div id="version-text" class="version-badge" data-action="open-modal" data-modal-target="manifest-modal" title="Tap to inspect module versions">Crimson v0.2.0 <span class="badge-chevron">▾</span></div>
   </div>
 
   <div id="top-right-hub">
@@ -267,9 +272,11 @@
     </div>
   </div>
 
+  <button type="button" id="version-text" class="version-badge" data-action="open-modal" data-modal-target="manifest-modal" title="Tap to inspect module versions">v0.2.1</button>
+
   <script type="module">
-    const fb = { app: 'v0.2.0', modules: { 'css-core.css': 'v0.1.2', 'css-docs.css': 'v0.1.0', 'css-generator.css': 'v0.1.2', 'css-manager.css': 'v0.1.1', 'css-print.css': 'v0.1.2', 'css-scanner.css': 'v0.1.0', 'index.html': 'v0.2.0', 'js-app.js': 'v0.2.0', 'js-auth.js': 'v0.1.4', 'js-docs.js': 'v0.1.7', 'js-generator.js': 'v0.1.10', 'js-manager.js': 'v0.1.6', 'js-print.js': 'v0.1.24' } };
-    const show = () => document.getElementById('boot-anti-fouc')?.remove();
+    const fb = { app: 'v0.2.1', modules: { 'css-core.css': 'v0.1.3', 'css-docs.css': 'v0.1.0', 'css-generator.css': 'v0.1.2', 'css-manager.css': 'v0.1.1', 'css-print.css': 'v0.1.3', 'css-scanner.css': 'v0.1.0', 'index.html': 'v0.2.1', 'js-app.js': 'v0.2.1', 'js-auth.js': 'v0.1.4', 'js-docs.js': 'v0.1.7', 'js-generator.js': 'v0.1.11', 'js-manager.js': 'v0.1.6', 'js-print.js': 'v0.1.25' } };
+    const show = () => { document.getElementById('boot-anti-fouc')?.remove(); document.getElementById('boot-loader')?.remove(); };
     const reg = (await window.__CRIMSON_VERSIONS_PROMISE__) || fb;
     window.__CRIMSON_VERSIONS__ = reg;
     const v = (k) => (reg.modules?.[k] || fb.modules[k] || '0.1.0').replace(/^v/, '');

@@ -1,4 +1,4 @@
-// Prototype Crimson - js-app.js (v0.2.0)
+// Prototype Crimson - js-app.js (v0.2.1)
 // Master Router, Unified View Coordinator & Lifecycle Controller
 
 const _reg = window.__CRIMSON_VERSIONS__ || await fetch('./versions.json?t=' + Date.now()).then(r => r.ok ? r.json() : ({})).catch(() => ({}));
@@ -6,12 +6,12 @@ const _v = (k, fb) => ((_reg.modules?.[k] || fb) + '').replace(/^v/, '');
 const [authMod, docsMod, genMod, mgrMod, printMod] = await Promise.all([
   import(`./js-auth.js?v=${_v('js-auth.js', '0.1.4')}`),
   import(`./js-docs.js?v=${_v('js-docs.js', '0.1.7')}`),
-  import(`./js-generator.js?v=${_v('js-generator.js', '0.1.10')}`),
+  import(`./js-generator.js?v=${_v('js-generator.js', '0.1.11')}`),
   import(`./js-manager.js?v=${_v('js-manager.js', '0.1.6')}`),
-  import(`./js-print.js?v=${_v('js-print.js', '0.1.24')}`)
+  import(`./js-print.js?v=${_v('js-print.js', '0.1.25')}`)
 ]);
 
-export const APP_VERSION = _reg.app || "v0.2.0";
+export const APP_VERSION = _reg.app || "v0.2.1";
 
 export function getRuntimeVersions() {
   const mods = _reg.modules || {};
@@ -33,6 +33,7 @@ const loginView = document.getElementById('login-view');
 const dashboardView = document.getElementById('dashboard-view');
 const btnLogout = document.getElementById('btn-logout');
 const btnBack = document.getElementById('btn-back');
+const topRightHub = document.getElementById('top-right-hub');
 const versionText = document.getElementById('version-text');
 const btnManageReports = document.getElementById('btn-manage-reports');
 
@@ -45,8 +46,7 @@ export function isDevMode() {
 export function syncDevModeUI() {
   const devActive = isDevMode();
   if (versionText) {
-    const prefix = devActive ? 'DEV-' : '';
-    versionText.innerHTML = `${prefix}Crimson ${APP_VERSION} <span class="badge-chevron">▾</span>`;
+    versionText.textContent = devActive ? `${APP_VERSION} </dev:ON>` : APP_VERSION;
   }
   const manageBtn = document.getElementById('btn-manage-reports');
   if (manageBtn) {
@@ -113,6 +113,7 @@ export function switchView(targetViewId, pushState = true) {
   }
 
   currentView = targetViewId;
+  if (topRightHub) topRightHub.style.display = currentView === 'login-view' ? 'block' : 'none';
 
   if (currentView === 'dashboard-view') {
     if (btnLogout) btnLogout.style.display = 'inline-flex';
@@ -312,11 +313,19 @@ document.addEventListener('click', (e) => {
 });
 
 document.addEventListener('keydown', (e) => {
-  if (e.key !== 'Enter' && e.key !== ' ') return;
-  const card = e.target.closest('.dash-card[role="button"]');
+  const card = e.target.closest?.('.dash-card[role="button"]');
   if (!card) return;
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); card.click(); return; }
+  if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+  const grid = card.closest('.dashboard-grid');
+  const cards = grid ? [...grid.querySelectorAll('.dash-card[role="button"]')].filter(el => el.offsetParent !== null) : [];
+  const idx = cards.indexOf(card);
+  if (idx < 0 || cards.length < 2) return;
   e.preventDefault();
-  card.click();
+  const cols = Math.max(1, getComputedStyle(grid).gridTemplateColumns.trim().split(/\s+/).length);
+  let next = idx + (e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowDown' ? cols : -cols);
+  if (e.key === 'ArrowDown' && next >= cards.length && Math.floor(idx / cols) < Math.floor((cards.length - 1) / cols)) next = cards.length - 1;
+  if (next >= 0 && next < cards.length) cards[next].focus();
 });
 
 const toggleDevModeInput = document.getElementById('toggle-dev-mode');

@@ -28,6 +28,11 @@
   declared statically inside `index.html`.  
 * **Header & Banner:** Preceded by landing brand header  
   and amber development advisory notice banner.  
+* **Hub Link & Version Footer:** Top-right `#top-right-hub`  
+  (`spamfan.github.io`) displays strictly on `#login-view`.  
+  Discreet bottom-left `#version-text` opens `#manifest-modal`.  
+* **Boot Loader:** Inline `#boot-loader` spinner shows at  
+  0ms until `css-core.css` loads (or 5s fallback).  
 * **Card Copy:** Title prompts "Please enter the optimizer  
   passcode given to you by the developer." followed by  
   disclaimer with inline terms of use link button.  
