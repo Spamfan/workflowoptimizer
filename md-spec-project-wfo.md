@@ -1,6 +1,6 @@
 # WORKFLOW OPTIMIZER (WFO)
 ### Prototype Crimson
-### Living Design Document (LDD) V50
+### Living Design Document (LDD) V51
 
 ---
 
@@ -263,13 +263,13 @@ Replace with
   floor entries `[FLOOR LAG]` (non-blocking)  
   on Inbound Check and sync on LDD bumps.  
 * **App (Prototype Crimson):** `v0.2.1`  
-* **`css-core.css`:** `v0.1.3`  
+* **`css-core.css`:** `v0.1.4`  
 * **`css-docs.css`:** `v0.1.0`  
 * **`css-generator.css`:** `v0.1.2`  
 * **`css-manager.css`:** `v0.1.1`  
 * **`css-print.css`:** `v0.1.3`  
 * **`css-scanner.css`:** `v0.1.0`  
-* **`index.html`:** `v0.2.1`  
+* **`index.html`:** `v0.2.2`  
 * **`js-app.js`:** `v0.2.1`  
 * **`js-auth.js`:** `v0.1.4`  
 * **`js-docs.js`:** `v0.1.7`  
